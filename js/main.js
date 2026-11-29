@@ -10,18 +10,26 @@
         sim.level = i;
         sim.t = 0;
         sim.amount = 1;
-        sim.theta = sim.omega = sim.slosh = sim.sv = sim.ax = sim.ay = sim.dist = sim.scroll = 0;
+        sim.tiltX = sim.tiltZ = sim.tiltVX = sim.tiltVZ = 0;
+        sim.sloshX = sim.sloshZ = sim.sloshVX = sim.sloshVZ = 0;
+        sim.ax = sim.ay = sim.az = sim.dist = sim.scroll = 0;
+        sim.curvature = sim.turnRadius = sim.yawRate = 0;
+        sim.turn = null;
+        sim.nextTurn = game.routes.turns[i].first;
+        sim.turnRandomState = (Math.random() * 4294967296) >>> 0 || 1;
         sim.speed = 8;
         sim.visualSpeed = 0;
-        sim.hold = sim.lastDir = 0;
+        sim.hold = sim.lastDirX = sim.lastDirZ = 0;
         sim.chain = null;
         sim.event = null;
+        sim.bumpEvent = null;
         sim.next = 2;
         sim.drops = [];
         sim.lastSpill = 0;
         game.render.resetScenery();
+        game.counterbalance.reset();
         sim.state = 'play';
-        sim.keys = {};
+        game.ui.clearInputs();
         $('panel').hidden = true;
         game.ui.routes();
         game.audio.reset();
@@ -35,6 +43,7 @@
         while (acc >= 1 / 120) {
             game.physics.step(1 / 120);
             game.render.updateScenery(1 / 120);
+            game.counterbalance.update(1 / 120);
             acc -= 1 / 120;
         }
         game.audio.update(dt);

@@ -29,6 +29,7 @@
           <button id="motion" title="Change scenery movement and camera shake">Motion: gentle</button>
           <button id="mute">Sound: on</button>
           <button id="physicsToggle" aria-controls="physicsMonitor" aria-expanded="false">Physics: off</button>
+          <button id="sloshGuide" aria-pressed="true" title="Faded keys: prepare and wait. Bright keys: tap briefly to balance, then release.">Counterbalance guide: on</button>
         </div>
       </header>
       <div class="stats" aria-live="off">
@@ -49,9 +50,13 @@
         </div>
       </div>
       <div class="controls">
-        <button id="left">← A</button>
-        <span class="small">Tilt against the slosh · R retry · P pause</span>
-        <button id="right">D →</button>
+        <div class="tilt-pad" role="group" aria-label="Four-directional cup balancing">
+          <button id="forward" aria-label="Tilt cup forward: W or up arrow">W ↑</button>
+          <button id="left" aria-label="Tilt cup left: A or left arrow">← A</button>
+          <button id="backward" aria-label="Tilt cup backward: S or down arrow">S ↓</button>
+          <button id="right" aria-label="Tilt cup right: D or right arrow">D →</button>
+        </div>
+        <span class="small">Lean toward acceleration or turns<br>WASD / arrows · R retry · P pause · I monitor</span>
       </div>
       <div id="routes"></div>
       <section id="physicsMonitor" hidden aria-label="Live physics monitor">
@@ -64,9 +69,14 @@
             <small>m/s · v</small>
           </div>
           <div>
-            <dt>Horizontal acceleration</dt>
+            <dt>Lateral acceleration · X</dt>
             <dd id="pax">—</dd>
             <small>m/s² · aₓ</small>
+          </div>
+          <div>
+            <dt>Longitudinal acceleration · Z</dt>
+            <dd id="paz">—</dd>
+            <small>m/s² · aᶻ, forward positive</small>
           </div>
           <div>
             <dt>Vertical acceleration</dt>
@@ -79,15 +89,19 @@
             <small>m · Σ v Δt</small>
           </div>
           <div>
-            <dt>Cup tilt</dt>
+            <dt>Cup lateral tilt · X</dt>
             <dd id="ptheta">—</dd>
             <small>° · θ</small>
           </div>
           <div>
-            <dt>Liquid slosh</dt>
+            <dt>Lateral slosh · X</dt>
             <dd id="pslosh">—</dd>
             <small>° · relative to cup</small>
           </div>
+          <div><dt>Cup fore/aft tilt · Z</dt><dd id="pthetaZ">—</dd><small>° · forward positive</small></div>
+          <div><dt>Fore/aft slosh · Z</dt><dd id="psloshZ">—</dd><small>° · relative to cup</small></div>
+          <div><dt>Effective turning radius</dt><dd id="pradius">—</dd><small>m · straight = —</small></div>
+          <div><dt>Yaw angular velocity</dt><dd id="pyaw">—</dd><small>rad/s · left negative</small></div>
           <div>
             <dt>Effective gravity</dt>
             <dd id="pg">—</dd>
@@ -109,7 +123,7 @@
             <small>% · remaining fraction</small>
           </div>
         </dl>
-        <p class="physics-note">Unit 1: Kinematics, inertia, gravity and liquid oscillation. g = 9.81 m/s². Unit 2: Kinetic energy per unit mass is a derived teaching value, not a force in the game. Effective gravity uses the game’s tuned horizontal response (1.22 × aₓ) and a minimum downward component of 2 m/s². The coffee is a simplified slosh model, not a full fluid simulation.</p>
+        <p class="physics-note">X points right, Y up, Z forward. Turning uses signed aₓ = v²κ = ±v²/r and ω = vκ. Effective gravity is (−1.22aₓ, −max(2, g+aᵧ), −1.22aᶻ), with g = 9.81 m/s². Slosh values are angular displacements relative to the cup. Spilling uses the combined slope around a circular rim. Cup dimensions and the 1.22 gain are model approximations; this is not a full fluid simulation. Kinetic energy is per kg.</p>
       </section>
     </main>
     <!-- Ordered classic scripts preserve direct file:// loading. Keep main last. -->
@@ -119,6 +133,7 @@
     <script src="js/routes.js"></script>
     <script src="js/audio.js"></script>
     <script src="js/physics.js"></script>
+    <script src="js/counterbalance.js"></script>
     <script src="js/render.js"></script>
     <script src="js/endings.js"></script>
     <script src="js/ui.js"></script>

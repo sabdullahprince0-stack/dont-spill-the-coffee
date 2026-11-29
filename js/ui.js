@@ -4,6 +4,15 @@
     const sim = game.state;
     const { G, motionModes, clamp } = game.config;
     const $ = id => document.getElementById(id);
+    const heldKeys = new Set(), pointers = new Map();
+    const inputBindings = { a: 'left', arrowleft: 'left', d: 'right', arrowright: 'right',
+        w: 'forward', arrowup: 'forward', s: 'backward', arrowdown: 'backward' };
+    function clearInputs() {
+        heldKeys.clear(); pointers.clear(); sim.keys = {};
+    }
+    function syncInput(direction) {
+        sim.keys[direction] = [...heldKeys].some(key => inputBindings[key] === direction) || [...pointers.values()].includes(direction);
+    }
     function panel(title, desc, buttons) {
         $('endingScores').hidden = true;
         $('pt').textContent = title;
@@ -34,29 +43,34 @@
             game.ui.panel('PAUSED', 'Your coffee can wait.', [['Resume', () => {
                         sim.state = 'play';
                         $('panel').hidden = true;
-                        sim.keys = {};
+                        clearInputs();
                     }
                 ], ['Restart', () => game.main.start(sim.level)], ['Main menu', game.ui.showCafe]]);
         }
         else if (sim.state === 'pause') {
             sim.state = 'play';
             $('panel').hidden = true;
-            sim.keys = {};
+            clearInputs();
         }
     }
     function updatePhysics() {
         if (!sim.monitorOn)
             return;
-        const gy = Math.max(2, G + sim.ay), gx = -sim.ax * 1.22, deg = 180 / Math.PI;
+        const gy = Math.max(2, G + sim.ay), gx = -sim.ax * 1.22, gz = -sim.az * 1.22, deg = 180 / Math.PI;
         const values = {
             pv: sim.speed.toFixed(2),
             pax: sim.ax.toFixed(2),
+            paz: sim.az.toFixed(2),
             pay: sim.ay.toFixed(2),
             pdist: sim.dist.toFixed(1),
-            ptheta: (sim.theta * deg).toFixed(1),
-            pslosh: (sim.slosh * deg).toFixed(1),
-            pg: Math.hypot(gx, gy).toFixed(2),
-            pangle: (Math.atan2(gx, gy) * deg).toFixed(1),
+            ptheta: (sim.tiltX * deg).toFixed(1),
+            pthetaZ: (sim.tiltZ * deg).toFixed(1),
+            pslosh: (sim.sloshX * deg).toFixed(1),
+            psloshZ: (sim.sloshZ * deg).toFixed(1),
+            pradius: sim.turnRadius ? sim.turnRadius.toFixed(1) : '—',
+            pyaw: sim.yawRate.toFixed(3),
+            pg: Math.hypot(gx, gy, gz).toFixed(2),
+            pangle: (Math.atan2(Math.hypot(gx, gz), gy) * deg).toFixed(1),
             pke: (.5 * sim.speed * sim.speed).toFixed(2),
             pcoffee: (sim.amount * 100).toFixed(1)
         };
@@ -109,7 +123,7 @@
     }
     function showCafe() {
         sim.state = 'menu';
-        sim.keys = {};
+        clearInputs();
         $('game').hidden = true;
         $('panel').hidden = true;
         $('cafe').hidden = false;
@@ -119,6 +133,10 @@
             preventScroll: true
         });
         $('menuStart').blur();
+    }
+    function updateGuide() {
+        $('sloshGuide').textContent = 'Counterbalance guide: ' + (game.counterbalance.enabled ? 'on' : 'off');
+        $('sloshGuide').setAttribute('aria-pressed', String(game.counterbalance.enabled));
     }
     function cafeSettings() {
         game.ui.cafePanel('Settings', 'Choose the motion level that feels comfortable. These settings do not change the coffee physics.', [[`Motion: ${motionModes[sim.motion]}`, () => {
@@ -133,6 +151,11 @@
                         game.audio.unlock();
                     game.ui.cafeSettings();
                 }
+            ], [`Counterbalance guide: ${game.counterbalance.enabled ? 'on' : 'off'}`, () => {
+                    game.counterbalance.setEnabled(!game.counterbalance.enabled);
+                    updateGuide();
+                    game.ui.cafeSettings();
+                }
             ], ['Back', game.ui.closeCafeDialog]]);
     }
     function cafeReturn() {
@@ -142,12 +165,17 @@
         }
         game.ui.panel('RETURN TO MAIN MENU?', 'Your completed routes and best grades are saved. This unfinished delivery will restart.', [['Main menu', game.ui.showCafe], ['Resume', () => {
                     sim.state = 'play';
-                    sim.keys = {};
+                    clearInputs();
                     $('panel').hidden = true;
                 }
             ]]);
     }
     function bindControls() {
+        $('sloshGuide').onclick = () => {
+            game.render.sloshGuide = !game.render.sloshGuide;
+            updateGuide();
+        };
+        updateGuide();
         $('physicsToggle').onclick = game.ui.togglePhysics;
         window.addEventListener('keydown', e => {
             let k = e.key.toLowerCase();
@@ -156,12 +184,9 @@
                     game.ui.closeCafeDialog();
                 return;
             }
-            if (['a', 'd', 'arrowleft', 'arrowright', ' '].includes(k))
+            if (['a', 'd', 'w', 's', 'arrowleft', 'arrowright', 'arrowup', 'arrowdown', ' '].includes(k))
                 e.preventDefault();
-            if (k === 'a' || k === 'arrowleft')
-                sim.keys.left = true;
-            if (k === 'd' || k === 'arrowright')
-                sim.keys.right = true;
+            if (inputBindings[k]) { heldKeys.add(k); syncInput(inputBindings[k]); }
             if (!e.repeat && k === 'r' && sim.state !== 'menu')
                 game.main.start(sim.level);
             if (!e.repeat && k === 'p')
@@ -171,24 +196,25 @@
         });
         window.addEventListener('keyup', e => {
             let k = e.key.toLowerCase();
-            if (k === 'a' || k === 'arrowleft')
-                sim.keys.left = false;
-            if (k === 'd' || k === 'arrowright')
-                sim.keys.right = false;
+            if (inputBindings[k]) { heldKeys.delete(k); syncInput(inputBindings[k]); }
         });
         window.addEventListener('blur', () => {
-            sim.keys = {};
+            clearInputs();
             if (sim.state === 'play')
                 game.ui.pause();
         });
-        for (let [id, k] of [['left', 'left'], ['right', 'right']]) {
+        for (let [id, k] of [['left', 'left'], ['right', 'right'], ['forward', 'forward'], ['backward', 'backward']]) {
             let b = $(id);
             b.onpointerdown = e => {
                 e.preventDefault();
                 b.setPointerCapture(e.pointerId);
-                sim.keys[k] = true;
+                pointers.set(e.pointerId, k);
+                syncInput(k);
             };
-            b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => sim.keys[k] = false;
+            b.onpointerup = b.onpointercancel = b.onlostpointercapture = e => {
+                pointers.delete(e.pointerId);
+                syncInput(k);
+            };
         }
         $('motion').onclick = () => {
             sim.motion = (sim.motion + 1) % motionModes.length;
@@ -200,7 +226,7 @@
             if (!sim.muted)
                 game.audio.unlock();
         };
-        $('menuStart').onclick = () => game.ui.cafePanel('One coffee. One crush.', 'Get the coffee to campus with at least 40% remaining. Tilt left or right to counter the slosh. Six routes await.\nStarting at Route 1 does not erase your records.', [['Begin journey', () => game.main.start(0)], ['Back', game.ui.closeCafeDialog]]);
+        $('menuStart').onclick = () => game.ui.cafePanel('One coffee. One crush.', 'Get the coffee to campus with at least 40% remaining. Use WASD or arrow keys to lean the cup in four directions. Lean toward acceleration or a turn; use brief corrections. Six routes await.\nStarting at Route 1 does not erase your records.', [['Begin journey', () => game.main.start(0)], ['Back', game.ui.closeCafeDialog]]);
         $('menuContinue').onclick = () => {
             if (game.endings.campaignScore() === null) {
                 game.main.start(clamp(sim.save.unlocked, 0, game.routes.levels.length - 1));
@@ -236,6 +262,7 @@
         });
     }
     game.ui = {
+        clearInputs,
         panel,
         routes,
         pause,

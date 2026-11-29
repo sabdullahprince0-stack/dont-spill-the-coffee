@@ -5,11 +5,12 @@
     const { CW, CH, clamp } = game.config;
     const $ = id => document.getElementById(id), c = $('c'), x = c.getContext('2d');
     // Presentation only: never write these values back into the physical model.
-    const scenery = { scroll: 0, bump: 0, driveGain: 1, scrollRate: 0 };
+    const scenery = { scroll: 0, bump: 0, driveGain: 1, scrollRate: 0, pan: 0, sway: 0 };
     function resetScenery() {
         scenery.scroll = scenery.bump = 0;
         scenery.driveGain = 1;
         scenery.scrollRate = 0;
+        scenery.pan = scenery.sway = 0;
     }
     function updateScenery(dt) {
         if (sim.state !== 'play' || dt <= 0)
@@ -28,6 +29,15 @@
         const limit = [1.25, .35, 0][sim.motion];
         const target = clamp(sim.ay * [.18, .045, 0][sim.motion], -limit, limit);
         scenery.bump = clamp(scenery.bump + (target - scenery.bump) * (1 - Math.exp(-12 * dt)), -limit, limit);
+        // Left yaw moves the world right. Freeze the current view in Still mode;
+        // do not feed either visual offset back into acceleration or sloshing.
+        if (sim.motion !== 2) {
+            const motionScale = [1, .35][sim.motion];
+            const pan = clamp(-sim.yawRate * 70, -14, 14) * motionScale;
+            const sway = clamp(-sim.ax * .002, -.006, .006) * motionScale;
+            scenery.pan += (pan - scenery.pan) * (1 - Math.exp(-7 * dt));
+            scenery.sway += (sway - scenery.sway) * (1 - Math.exp(-7 * dt));
+        }
     }
     const cavity = [[.211, .181], [.23, .137], [.276, .108], [.34, .091], [.42, .079], [.50, .079], [.58, .088], [.64, .107], [.683, .138], [.706, .171], [.705, .195], [.684, .224], [.646, .248], [.59, .270], [.52, .286], [.456, .290], [.39, .284], [.33, .271], [.28, .251], [.242, .225], [.218, .202]];
     const spriteW = 460, spriteH = 460 * 1312 / 1199, originX = -210, originY = -245;
@@ -60,8 +70,10 @@
         x.restore();
     }
     function cupPoint(u, v) {
-        const a = originX + u * spriteW, b = originY + v * spriteH;
-        return [450 + a * Math.cos(sim.theta) - b * Math.sin(sim.theta), 350 + Math.sin(sim.t * 23) * sim.ay * [1.0, .55, 0][sim.motion] + a * Math.sin(sim.theta) + b * Math.cos(sim.theta)];
+        const a = originX + u * spriteW;
+        const b = (originY + v * spriteH) * (1 + .12 * Math.sin(sim.tiltZ));
+        const y = 350 - 18 * Math.sin(sim.tiltZ) + Math.sin(sim.t * 23) * sim.ay * [1, .55, 0][sim.motion];
+        return [450 + a * Math.cos(sim.tiltX) - b * Math.sin(sim.tiltX), y + a * Math.sin(sim.tiltX) + b * Math.cos(sim.tiltX)];
     }
     function drawStreet() {
         let im = game.routes.imageFor('street');
@@ -78,7 +90,7 @@
             x.beginPath();
             x.rect(side * 450, 0, 450, CH);
             x.clip();
-            let delta = (scenery.scroll * .58 * (side ? 1 : -1) + (side ? wd * .43 : wd * .15)) % wd;
+            let delta = (scenery.scroll * .58 * (side ? 1 : -1) + scenery.pan + (side ? wd * .43 : wd * .15)) % wd;
             let pos = ((delta % wd) + wd) % wd - wd;
             for (let i = 0; i < 3; i++)
                 x.drawImage(im, pos + i * wd, 93, wd, ht);
@@ -124,7 +136,7 @@
             x.clip();
             // Same directions, pixel speed and scale; raise this artwork's lower
             // skyline so the storefronts and curb sit naturally above the sill.
-            const delta = scenery.scroll * .58 * (side ? 1 : -1) + width * (side ? .43 : .15);
+            const delta = scenery.scroll * .58 * (side ? 1 : -1) + scenery.pan + width * (side ? .43 : .15);
             const pos = ((delta % width) + width) % width - width;
             x.translate(pos, 40);
             x.scale(scale, scale);
@@ -139,8 +151,11 @@
         if (!game.assets.ready(cup))
             return;
         x.save();
-        x.translate(450, 350 + Math.sin(sim.t * 23) * sim.ay * [1.0, .55, 0][sim.motion]);
-        x.rotate(sim.theta);
+        x.translate(450, 350 - 18 * Math.sin(sim.tiltZ) + Math.sin(sim.t * 23) * sim.ay * [1, .55, 0][sim.motion]);
+        x.rotate(sim.tiltX);
+        // A restrained affine pitch keeps the approved hand/cup sprite and the
+        // liquid mask together. This is a 2D projection, not new character art.
+        x.scale(1, 1 + .12 * Math.sin(sim.tiltZ));
         x.drawImage(cup, originX, originY, spriteW, spriteH);
         if (sim.amount > .001) {
             x.save();
@@ -150,45 +165,138 @@
             cavity.forEach(([u, v], i) => i ? x.lineTo(u, v) : x.moveTo(u, v));
             x.closePath();
             x.clip();
-            let fill = clamp(sim.amount, 0, 1);
-            let cx = .458, cy = .271 - .053 * fill, rx = .07 + .17 * Math.sqrt(fill), ry = .013 + .067 * Math.sqrt(fill);
-            let angle = clamp(sim.slosh * (.55 + .35 * clamp((Math.abs(sim.theta) - .78) / .20, 0, 1)), -1.15, 1.15);
-            x.translate(cx, cy);
-            x.rotate(angle);
-            x.beginPath();
-            x.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
-            x.save();
-            x.clip();
-            x.fillStyle = '#352014';
-            x.fillRect(-rx, -ry, rx * 2, ry * 2);
-            if (game.assets.ready(game.assets.images.liquid))
-                x.drawImage(game.assets.images.liquid, -rx, -ry, rx * 2, ry * 2);
-            let grd = x.createLinearGradient(0, -ry, 0, ry);
-            grd.addColorStop(0, 'rgba(29,14,7,.4)');
-            grd.addColorStop(.6, 'rgba(0,0,0,0)');
-            grd.addColorStop(1, 'rgba(45,22,10,.3)');
-            x.fillStyle = grd;
-            x.fillRect(-rx, -ry, rx * 2, ry * 2);
-            x.restore();
-            x.strokeStyle = '#b18051';
-            x.lineWidth = .0026;
-            x.globalAlpha = .7;
-            x.beginPath();
-            x.ellipse(0, 0, rx * .97, ry * .92, 0, Math.PI, 2 * Math.PI);
-            x.stroke();
-            x.globalAlpha = 1;
-            for (let j = 0; j < 20; j++) {
-                let a = Math.PI + j / 19 * Math.PI;
-                let u = Math.cos(a) * rx * .91, v = Math.sin(a) * ry * .84;
-                x.fillStyle = j % 3 ? '#a16d3f' : '#d0a16b';
-                x.globalAlpha = .45;
-                x.beginPath();
-                x.ellipse(u, v, .0028 + (j % 3) * .001, .0018, 0, 0, Math.PI * 2);
-                x.fill();
-            }
+            game.render.drawLiquid();
             x.restore();
         }
         x.restore();
+    }
+    // All values here are presentation geometry. Never change cupPoint(), the
+    // simulation slopes, liquid amount or particle trajectories to exaggerate it.
+    function liquidGeometry() {
+        const sx = Math.tan(sim.sloshX), sz = Math.tan(sim.sloshZ);
+        const magnitude = Math.hypot(sx, sz);
+        const nx = magnitude > .00001 ? sx / magnitude : 0;
+        const nz = magnitude > .00001 ? sz / magnitude : 0;
+        const fill = clamp(sim.amount, 0, 1);
+        const base = .30 + .56 * Math.sqrt(fill);
+        const strength = Math.tanh(magnitude * 3.2);
+        const newest = sim.drops[sim.drops.length - 1];
+        const wet = newest && dropDepth.get(newest);
+        const aligned = !wet || nx * wet.nx + nz * wet.nz > .8;
+        const spilling = sim.lastSpill > 0 && sim.t - sim.lastSpill < .16 && sim.drops.length > 0 && aligned;
+        function point(angle, fraction = 1) {
+            const dx = Math.cos(angle), dz = Math.sin(angle), dot = nx * dx + nz * dz;
+            let reach = clamp(base + .42 * strength * dot, .16, spilling ? .998 : .97);
+            // A real spill must meet its physical rim location, even at low fill.
+            if (spilling && dot > 0) reach += (.998 - reach) * Math.pow(dot, 6);
+            const radius = reach * fraction;
+            return [.458 + .244 * radius * dx,
+                .184 - .103 * radius * dz - .05 * nx * strength * dx * (1 - radius)];
+        }
+        return { nx, nz, strength, base, spilling, point };
+    }
+    function liquidPath(geometry, fraction = 1) {
+        x.beginPath();
+        for (let i = 0; i <= 96; i++) {
+            const p = geometry.point(i / 96 * Math.PI * 2, fraction);
+            i ? x.lineTo(...p) : x.moveTo(...p);
+        }
+        x.closePath();
+    }
+    function drawLiquid() {
+        const g = liquidGeometry();
+        x.save();
+        liquidPath(g); x.clip();
+        x.fillStyle = '#352014'; x.fillRect(.20, .07, .52, .23);
+        if (game.assets.ready(game.assets.images.liquid))
+            x.drawImage(game.assets.images.liquid, .20, .07, .52, .23);
+        const shade = x.createLinearGradient(.458 - g.nx * .22, .184 + g.nz * .09,
+            .458 + g.nx * .22 + .0001, .184 - g.nz * .09 + .0001);
+        shade.addColorStop(0, 'rgba(16,8,4,.58)');
+        shade.addColorStop(.65, 'rgba(32,15,7,.16)');
+        shade.addColorStop(1, 'rgba(166,111,58,.28)');
+        x.fillStyle = shade; x.fillRect(.20, .07, .52, .23);
+        // Broken wave fronts run across the actual displacement vector. Their
+        // decorative phase stops in Still; strength comes from liquid state.
+        const movement = Math.min(1, Math.hypot(sim.sloshVX, sim.sloshVZ));
+        const phase = sim.motion === 2 ? 0 : sim.t * 2.2;
+        for (let wave = 0; wave < 3; wave++) {
+            const position = -.42 + wave * .35 + Math.sin(phase - wave) * .035 * movement;
+            const span = Math.sqrt(1 - position * position) * .82;
+            x.beginPath();
+            for (let i = 0; i <= 28; i++) {
+                const along = -span + 2 * span * i / 28;
+                const bend = position + .045 * Math.cos(along * 3);
+                const dx = g.nx * bend - g.nz * along;
+                const dz = g.nz * bend + g.nx * along;
+                const angle = Math.atan2(dz, dx), radius = Math.hypot(dx, dz);
+                const p = g.point(angle, radius);
+                i ? x.lineTo(...p) : x.moveTo(...p);
+            }
+            x.strokeStyle = wave % 2 ? '#d0a16b' : '#ad7849';
+            x.lineWidth = .0013;
+            x.globalAlpha = g.strength * (.13 + movement * .09) * [1, .7, .55][sim.motion];
+            x.stroke();
+        }
+        x.restore();
+        // The cavity clip from drawCup also clips every meniscus/highlight.
+        const crest = Math.atan2(g.nz, g.nx);
+        for (let i = 0; i < 72; i++) {
+            const a = i / 72 * Math.PI * 2;
+            const raised = Math.max(0, Math.cos(a - crest));
+            x.beginPath(); x.moveTo(...g.point(a)); x.lineTo(...g.point(a + Math.PI / 36));
+            x.strokeStyle = raised > .6 ? '#d6af7c' : '#8e5b34';
+            x.lineWidth = .0018 + raised * g.strength * .0022;
+            x.globalAlpha = .25 + raised * g.strength * .55;
+            x.stroke();
+        }
+        // A short wet line at the actual high rim connects real spills to the
+        // visible coffee. It is never drawn just because an event is active.
+        if (g.spilling) {
+            x.beginPath();
+            for (let i = 0; i <= 18; i++) {
+                const a = crest - .18 + i / 18 * .36;
+                const p = [.458 + .244 * .994 * Math.cos(a), .184 - .103 * .994 * Math.sin(a)];
+                i ? x.lineTo(...p) : x.moveTo(...p);
+            }
+            x.strokeStyle = '#b17b45'; x.lineWidth = .005; x.globalAlpha = .8; x.stroke();
+        }
+        x.globalAlpha = 1;
+    }
+    function drawSloshGuide() {
+        const guide = game.counterbalance, keys = guide.keys;
+        if (!guide.enabled || !keys || sim.state !== 'play') return;
+        // Follow the cup without rotating the keys. The guide shows the INPUT,
+        // not the direction coffee travels. Short taps, never a hold instruction.
+        const rim = cupPoint(.706, .184), cx = clamp(rim[0] + 68, 190, CW - 110);
+        const cy = clamp(rim[1] + 30, 180, CH - 120);
+        x.save();
+        const label = keys.split('').join(' + ');
+        const width = keys.length > 1 ? 126 : 104;
+        const anticipating = guide.phase === 'anticipation';
+        x.globalAlpha = anticipating ? .42 : .95;
+        x.fillStyle = 'rgba(31,21,14,.78)';
+        x.fillRect(cx - width / 2, cy - 8, width, 54);
+        x.strokeStyle = '#9c805c'; x.lineWidth = 1;
+        x.beginPath(); x.moveTo(cx - width / 2 + 5, cy + 45);
+        x.quadraticCurveTo(cx, cy + 43, cx + width / 2 - 5, cy + 45); x.stroke();
+        text(label, cx, cy - 1, 28, undefined, 'center');
+        text(anticipating ? 'PREPARE ONLY' : 'TAP TO BALANCE', cx, cy + 29, 11, undefined, 'center');
+        x.restore();
+    }
+    const dropDepth = new WeakMap();
+    function drawDrops(farSide) {
+        for (const d of sim.drops) {
+            if (!dropDepth.has(d)) {
+                const sx = Math.tan(sim.sloshX), sz = Math.tan(sim.sloshZ), norm = Math.hypot(sx, sz) || 1;
+                dropDepth.set(d, { far: sim.sloshZ > .06, nx: sx / norm, nz: sz / norm });
+            }
+            if (dropDepth.get(d).far !== farSide) continue;
+            x.save(); x.translate(d.x,d.y); x.rotate(Math.atan2(d.vy,d.vx)+Math.PI/2);
+            x.globalAlpha = Math.min(1,d.life*2);
+            x.fillStyle = '#49291a'; x.beginPath(); x.ellipse(0,0,3*(d.size||1),6*(d.size||1),0,0,7); x.fill();
+            x.strokeStyle='#ba8652'; x.lineWidth=.8; x.beginPath(); x.moveTo(-1,-4); x.lineTo(-2,0); x.stroke(); x.restore();
+        }
     }
     function draw() {
         x.clearRect(0, 0, CW, CH);
@@ -205,30 +313,16 @@
         x.save();
         let j = Math.sin(sim.t * 31) * sim.ay * [.13, .035, 0][sim.motion];
         x.translate(CW / 2, CH / 2 + j);
+        x.rotate(scenery.sway);
         x.scale(1.017, 1.017);
         x.translate(-CW / 2, -CH / 2);
         let interior = game.routes.imageFor('interior');
         if (game.assets.ready(interior))
             x.drawImage(interior, 0, 0, CW, CH);
         x.restore();
+        drawDrops(true);
         game.render.drawCup();
-        for (let d of sim.drops) {
-            x.save();
-            x.translate(d.x, d.y);
-            x.rotate(Math.atan2(d.vy, d.vx) + Math.PI / 2);
-            x.globalAlpha = Math.min(1, d.life * 2);
-            x.fillStyle = '#49291a';
-            x.beginPath();
-            x.ellipse(0, 0, 3 * (d.size || 1), 6 * (d.size || 1), 0, 0, 7);
-            x.fill();
-            x.strokeStyle = '#ba8652';
-            x.lineWidth = .8;
-            x.beginPath();
-            x.moveTo(-1, -4);
-            x.lineTo(-2, 0);
-            x.stroke();
-            x.restore();
-        }
+        drawDrops(false);
         let top = x.createLinearGradient(0, 0, 0, 105);
         top.addColorStop(0, 'rgba(18,13,10,.65)');
         top.addColorStop(1, 'rgba(18,13,10,0)');
@@ -260,8 +354,18 @@
             let s = warning ? 'INCOMING: ' + sim.event.kind : sim.event.kind;
             game.render.text(s, 450, 70, warning ? 18 : 31, undefined, 'center');
         }
+        if (sim.turn && sim.t < sim.turn.start + sim.turn.dur) {
+            const warning = sim.t < sim.turn.start;
+            game.render.text((warning ? 'INCOMING: ' : '') + sim.turn.kind, 450, 105, warning ? 14 : 20, undefined, 'center');
+        }
+        if (sim.bumpEvent && sim.t < sim.bumpEvent.start + sim.bumpEvent.dur)
+            game.render.text(sim.t < sim.bumpEvent.start ? 'INCOMING: POTHOLE!' : 'POTHOLE!', 450, 132, 14, undefined, 'center');
         game.render.text(`${Math.round(sim.speed * 3.6)} KM/H`, 25, CH - 78, 30);
-        game.render.text(`ACCEL ${sim.ax.toFixed(1)} M/S²`, 25, CH - 43, 15);
+        game.render.text(`LONG ${sim.az.toFixed(1)} M/S²`, 25, CH - 46, 13);
+        game.render.text(`LAT ${sim.ax.toFixed(1)} M/S²`, 25, CH - 27, 13);
+        const lateral = Math.abs(sim.sloshX) < .05 ? '' : sim.sloshX > 0 ? 'RIGHT' : 'LEFT';
+        const longitudinal = Math.abs(sim.sloshZ) < .05 ? '' : sim.sloshZ > 0 ? 'FORWARD' : 'BACK';
+        game.render.text('COFFEE: ' + ([lateral, longitudinal].filter(Boolean).join(' / ') || 'CENTER'), 450, CH - 39, 12, undefined, 'center');
         game.render.text('TO CAMPUS', 875, CH - 78, 18, undefined, 'right');
         game.render.text(`${Math.max(0, Math.ceil(game.routes.levels[sim.level][1] - sim.t))} S LEFT`, 875, CH - 53, 26, undefined, 'right');
         let progress = clamp(sim.t / game.routes.levels[sim.level][1], 0, 1);
@@ -277,12 +381,20 @@
         x.moveTo(25, CH - 14);
         x.lineTo(25 + 850 * progress, CH - 14);
         x.stroke();
+        drawSloshGuide();
         $('route').textContent = `Route ${sim.level + 1}/6 · ${game.routes.levels[sim.level][0]}`;
         $('coffee').textContent = `Coffee ${Math.round(sim.amount * 100)}%`;
-        $('accel').textContent = `Acceleration ${sim.ax.toFixed(1)} m/s²`;
+        $('accel').textContent = `Lateral ${sim.ax.toFixed(1)} m/s² · Longitudinal ${sim.az.toFixed(1)} m/s²`;
         $('distance').textContent = `Distance ${Math.round(sim.dist)} m`;
     }
     game.render = {
+        // Retain the old toggle API for the review tools; preference lives in
+        // the read-only coach, outside the simulation state.
+        get sloshGuide() { return game.counterbalance.enabled; },
+        set sloshGuide(value) { game.counterbalance.setEnabled(value); },
+        liquidGeometry,
+        drawLiquid,
+        drawSloshGuide,
         scenery,
         resetScenery,
         updateScenery,
