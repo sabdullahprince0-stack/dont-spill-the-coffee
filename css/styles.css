@@ -14,7 +14,7 @@ body {
   place-items:center
 }
 main {
-  width:min(1200px,100vw,calc((100dvh - 115px)*1.779));
+  width:min(1200px,100vw,calc((100dvh - 180px)*1.779));
   padding:8px 0
 }
 header {
@@ -68,9 +68,22 @@ canvas {
   margin:7px 12px
 }
 .controls button {
-  min-width:80px;
+  min-width:48px;
+  min-height:44px;
   font-size:13px
 }
+.tilt-pad {
+  display:grid;
+  grid-template-columns:repeat(3, minmax(48px, 64px));
+  grid-template-rows:repeat(2, 44px);
+  gap:3px;
+  touch-action:none;
+  user-select:none
+}
+#forward { grid-column:2; grid-row:1 }
+#left { grid-column:1; grid-row:2 }
+#backward { grid-column:2; grid-row:2 }
+#right { grid-column:3; grid-row:2 }
 .small {
   font-size:12px;
   color:#a99880
@@ -183,7 +196,7 @@ canvas {
 }
 @media(max-height:450px) and (orientation:landscape) {
   main {
-    width:min(100vw,calc((100dvh - 64px)*1.779))
+    width:min(100vw,calc((100dvh - 106px)*1.779))
   }
   header,#routes {
     display:none
@@ -272,7 +285,7 @@ canvas {
 body:has(#cafe:not([hidden])) {
   background:#100d0b
 }
-#physicsToggle {
+#physicsToggle,#sloshGuide {
   border:0;
   padding:5px;
   font-size:12px;

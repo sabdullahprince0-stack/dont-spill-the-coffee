@@ -4,6 +4,7 @@
     const sim = game.state;
     const soundscape = (() => {
         let ctx, master, bed, fx, engine, engine2, rumble, road, roadGain, engineGain, engineFilter, noise, ambienceAt = 0, clock = 0, lastEvent = null, wasActive = false, seed = 927314, voiceCount = 0;
+        let lastBump = null;
         const rand = () => {
             seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
             return seed / 4294967296;
@@ -272,15 +273,16 @@
             }
             if (!wasActive) {
                 lastEvent = null;
+                lastBump = null;
                 ambienceAt = clock + 3 + rand() * 3;
                 wasActive = true;
             }
             clock += dt;
-            const hz = 29 + sim.speed * 1.25 + Math.max(0, sim.ax) * 2.1;
+            const hz = 29 + sim.speed * 1.25 + Math.max(0, sim.az) * 2.1;
             smooth(engine.frequency, hz, .15);
             smooth(engine2.frequency, hz * 2.02, .15);
-            smooth(engineFilter.frequency, 180 + sim.speed * 9 + Math.max(0, sim.ax) * 14, .17);
-            smooth(engineGain.gain, .12 + Math.min(.10, Math.abs(sim.ax) * .009), .15);
+            smooth(engineFilter.frequency, 180 + sim.speed * 9 + Math.max(0, sim.az) * 14, .17);
+            smooth(engineGain.gain, .12 + Math.min(.10, Math.abs(sim.az) * .009), .15);
             smooth(roadGain.gain, .025 + sim.speed * .005, .2);
             if (sim.event && sim.t >= sim.event.start && sim.t < sim.event.start + sim.event.dur && lastEvent !== sim.event) {
                 lastEvent = sim.event;
@@ -292,6 +294,10 @@
             if (clock >= ambienceAt) {
                 environment();
                 ambienceAt = clock + 6 + rand() * 8;
+            }
+            if (sim.bumpEvent && sim.t >= sim.bumpEvent.start && sim.t < sim.bumpEvent.start + sim.bumpEvent.dur && lastBump !== sim.bumpEvent) {
+                lastBump = sim.bumpEvent;
+                rattle();
             }
         }
         function warning() {
@@ -321,6 +327,7 @@
         }
         function reset() {
             lastEvent = null;
+            lastBump = null;
             wasActive = false;
         }
         return {
