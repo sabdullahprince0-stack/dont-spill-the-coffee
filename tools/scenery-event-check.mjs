@@ -21,13 +21,14 @@ for(let level=0;level<6;level++)for(const motion of [0,1,2])for(const seed of [1
   const events=[];
   let current=null,steps=0,velocityMin=Infinity,velocityMax=0;
   while(g.sim.state==='play'){
-    const s=g.sim,effective=Math.atan2(-s.ax*1.22,Math.max(2,9.81+s.ay));
-    const dir=Math.abs(effective-s.theta)>.09&&steps%48<18?Math.sign(effective-s.theta):0;
-    s.keys={left:dir<0,right:dir>0};
+    const s=g.sim,gy=Math.max(2,9.81+s.ay),tx=Math.atan2(s.ax*1.22,gy),tz=Math.atan2(s.az*1.22,gy);
+    const dx=Math.abs(tx-s.tiltX)>.09&&steps%48<18?Math.sign(tx-s.tiltX):0;
+    const dz=Math.abs(tz-s.tiltZ)>.09&&steps%48<18?Math.sign(tz-s.tiltZ):0;
+    s.keys={left:dx<0,right:dx>0,forward:dz>0,backward:dz<0};
     const at=r.scenery.scroll;g.step(1/120);r.updateScenery(1/120);
     const after=(r.scenery.scroll-at)*120*.58;
     let before=s.state==='play'?Math.max(0,s.speed)*[4.2,1.5,0][motion]*.58:0;
-    if(old){const or=old.context.CoffeeGame.render,oa=or.scenery.scroll;old.sim.keys={left:dir<0,right:dir>0};old.step(1/120);or.updateScenery(1/120);before=(or.scenery.scroll-oa)*120*.58;assert.equal(g.snapshot(),old.snapshot(),'physics and RNG match previous renderer');}
+    if(old){const or=old.context.CoffeeGame.render,oa=or.scenery.scroll;old.sim.keys={...s.keys};old.step(1/120);or.updateScenery(1/120);before=(or.scenery.scroll-oa)*120*.58;assert.equal(g.snapshot(),old.snapshot(),'physics and RNG match previous renderer');}
     velocityMin=Math.min(velocityMin,s.speed);velocityMax=Math.max(velocityMax,s.speed);
     const e=s.event,active=e&&s.t>=e.start&&s.t<e.start+e.dur;
     if(active&&['FULL THROTTLE!','BRAKE!'].includes(e.kind)){

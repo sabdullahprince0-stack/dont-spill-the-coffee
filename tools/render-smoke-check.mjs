@@ -59,6 +59,7 @@ try{
     await screenshot(mode+(broken?'-broken':'-menu'));
     if(broken){assert.equal(documentState.initialized,false);assert.equal(documentState.bodyChildren,0,'HTML swallowed into title');}
     else{
+      assert.ok(documentState.title.startsWith("Don't Spill the Coffee!"),'valid head markup keeps title out of the body');
       assert.ok(documentState.initialized,'main initializes');assert.ok(documentState.css>0,'stylesheet loaded');
       assert.ok(await c.evaluate(`(()=>{const menu=document.getElementById('cafe'),img=menu.querySelector('img'),r=menu.getBoundingClientRect();return !menu.hidden&&img.complete&&img.naturalWidth>0&&r.width>0&&r.height>0})()`),'visible menu and native artwork');
       await click('#menuStart');await click('#menuActions button');
