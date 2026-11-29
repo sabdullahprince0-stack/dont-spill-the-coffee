@@ -177,81 +177,133 @@
         const magnitude = Math.hypot(sx, sz);
         const nx = magnitude > .00001 ? sx / magnitude : 0;
         const nz = magnitude > .00001 ? sz / magnitude : 0;
-        const fill = clamp(sim.amount, 0, 1);
-        const base = .30 + .56 * Math.sqrt(fill);
-        const strength = Math.tanh(magnitude * 3.2);
-        const newest = sim.drops[sim.drops.length - 1];
-        const wet = newest && dropDepth.get(newest);
+        const fill = clamp(sim.amount, 0, 1), strength = Math.tanh(magnitude * 2);
+        const wave = .52 * strength;
+        const newest = sim.drops[sim.drops.length - 1], wet = newest && dropDepth.get(newest);
         const aligned = !wet || nx * wet.nx + nz * wet.nz > .8;
         const spilling = sim.lastSpill > 0 && sim.t - sim.lastSpill < .16 && sim.drops.length > 0 && aligned;
-        function point(angle, fraction = 1) {
-            const dx = Math.cos(angle), dz = Math.sin(angle), dot = nx * dx + nz * dz;
-            let reach = clamp(base + .42 * strength * dot, .16, spilling ? .998 : .97);
-            // A real spill must meet its physical rim location, even at low fill.
-            if (spilling && dot > 0) reach += (.998 - reach) * Math.pow(dot, 6);
-            const radius = reach * fraction;
-            return [.458 + .244 * radius * dx,
-                .184 - .103 * radius * dz - .05 * nx * strength * dx * (1 - radius)];
+        let depth = 1 - game.config.fill0 * fill;
+        if (spilling) depth = Math.min(depth, wave);
+        // Intersect a tilted plane with the tapered inner wall. These projected
+        // top/bottom sections fit the painted cavity; they are not new physics.
+        // In particular the far wall is deeper in view than the near inner lip.
+        function surface(px, pz) {
+            const rise = wave * (nx * px + nz * pz);
+            const d = clamp((depth - rise) / (1 - .28 * rise), .003, .98);
+            return [.458 + (.244 - .096 * d) * px,
+                .184 + .028 * d - (.103 - .091 * d) * pz];
         }
-        return { nx, nz, strength, base, spilling, point };
+        function point(angle, fraction = 1) {
+            return surface(Math.cos(angle) * fraction, Math.sin(angle) * fraction);
+        }
+        function bodyPoint(angle) {
+            const front = Math.max(0, -Math.sin(angle));
+            // The near inner wall occludes the lower volume. A small dry strip
+            // is exposed there when the wave retreats toward the windshield.
+            return [.458 + .244 * Math.cos(angle),
+                .184 - .103 * Math.sin(angle) - .015 * Math.max(0, nz) * strength * front * front];
+        }
+        return { nx, nz, fill, strength, depth, spilling, point, surface, bodyPoint };
     }
-    function liquidPath(geometry, fraction = 1) {
+    function liquidPath(geometry, fraction = 1, body = false) {
         x.beginPath();
-        for (let i = 0; i <= 96; i++) {
-            const p = geometry.point(i / 96 * Math.PI * 2, fraction);
+        const count = body ? 48 : 96;
+        for (let i = 0; i <= count; i++) {
+            const angle = i / 96 * Math.PI * 2;
+            const p = geometry.point(angle, fraction);
             i ? x.lineTo(...p) : x.moveTo(...p);
+        }
+        if (body) {
+            // Continue the mass underneath the far contact line all the way to
+            // the occluding front wall, rather than extruding a floating puck.
+            const right = geometry.point(0), left = geometry.point(Math.PI);
+            x.quadraticCurveTo(.20, left[1] + .025, .18, .34);
+            x.lineTo(.74, .34);
+            x.quadraticCurveTo(.72, right[1] + .025, ...right);
         }
         x.closePath();
     }
     function drawLiquid() {
         const g = liquidGeometry();
+        // The existing cavity clip protects the painted rim, cup and hand.
+        // Body first: leave the dry inner wall visible above the contact line.
+        x.save();
+        x.beginPath();
+        for (let i = 0; i <= 96; i++) {
+            const p = g.bodyPoint(i / 96 * Math.PI * 2);
+            i ? x.lineTo(...p) : x.moveTo(...p);
+        }
+        x.closePath(); x.clip();
+        liquidPath(g, 1, true);
+        const body = x.createLinearGradient(0, .12, 0, .29);
+        body.addColorStop(0, '#2d1b11');
+        body.addColorStop(.65, '#29190f');
+        body.addColorStop(1, '#20130d');
+        x.fillStyle = body; x.fill();
+        x.restore();
+
         x.save();
         liquidPath(g); x.clip();
-        x.fillStyle = '#352014'; x.fillRect(.20, .07, .52, .23);
-        if (game.assets.ready(game.assets.images.liquid))
-            x.drawImage(game.assets.images.liquid, .20, .07, .52, .23);
-        const shade = x.createLinearGradient(.458 - g.nx * .22, .184 + g.nz * .09,
-            .458 + g.nx * .22 + .0001, .184 - g.nz * .09 + .0001);
-        shade.addColorStop(0, 'rgba(16,8,4,.58)');
-        shade.addColorStop(.65, 'rgba(32,15,7,.16)');
-        shade.addColorStop(1, 'rgba(166,111,58,.28)');
-        x.fillStyle = shade; x.fillRect(.20, .07, .52, .23);
-        // Broken wave fronts run across the actual displacement vector. Their
-        // decorative phase stops in Still; strength comes from liquid state.
+        const back = g.surface(0, .8), front = g.surface(0, -.8);
+        const surface = x.createLinearGradient(back[0], back[1], front[0] + .0001, front[1]);
+        surface.addColorStop(0, '#4d3020');
+        surface.addColorStop(.45, '#392116');
+        surface.addColorStop(1, '#29190f');
+        x.fillStyle = surface; x.fillRect(.20, .07, .52, .24);
+        // The source texture supplies brush grain, not a high-contrast oval
+        // pasted over the opening. Map it through the projected liquid plane.
+        if (game.assets.ready(game.assets.images.liquid)) {
+            const c = g.surface(0, 0), a = g.surface(.6, 0), b = g.surface(0, .6);
+            x.save();
+            x.transform((a[0] - c[0]) / .6, (a[1] - c[1]) / .6,
+                (b[0] - c[0]) / .6, (b[1] - c[1]) / .6, c[0], c[1]);
+            x.globalAlpha = .13;
+            x.drawImage(game.assets.images.liquid, -1, -1, 2, 2);
+            x.restore();
+        }
+        // Broad soft reflection, following the plane, with a dark foreground
+        // transition into the body. No bright perimeter that outlines a disk.
+        const shine = x.createLinearGradient(.458 - g.nx * .20, .12 + g.nz * .06,
+            .458 + g.nx * .20 + .001, .28 - g.nz * .06);
+        shine.addColorStop(0, 'rgba(190,140,85,.10)');
+        shine.addColorStop(.45, 'rgba(143,92,51,.04)');
+        shine.addColorStop(1, 'rgba(8,5,3,.28)');
+        x.fillStyle = shine; x.fillRect(.20, .07, .52, .24);
+
         const movement = Math.min(1, Math.hypot(sim.sloshVX, sim.sloshVZ));
-        const phase = sim.motion === 2 ? 0 : sim.t * 2.2;
+        const phase = sim.motion === 2 ? 0 : sim.t * 2;
         for (let wave = 0; wave < 3; wave++) {
-            const position = -.42 + wave * .35 + Math.sin(phase - wave) * .035 * movement;
-            const span = Math.sqrt(1 - position * position) * .82;
+            const position = -.38 + wave * .33 + Math.sin(phase - wave) * .025 * movement;
+            const span = Math.sqrt(1 - position * position) * .72;
             x.beginPath();
-            for (let i = 0; i <= 28; i++) {
-                const along = -span + 2 * span * i / 28;
-                const bend = position + .045 * Math.cos(along * 3);
-                const dx = g.nx * bend - g.nz * along;
-                const dz = g.nz * bend + g.nx * along;
-                const angle = Math.atan2(dz, dx), radius = Math.hypot(dx, dz);
-                const p = g.point(angle, radius);
+            for (let i = 0; i <= 24; i++) {
+                const along = -span + span * i / 12;
+                const bend = position + .035 * Math.cos(along * 3);
+                const px = g.nx * bend - g.nz * along, pz = g.nz * bend + g.nx * along;
+                const p = g.surface(px, pz);
                 i ? x.lineTo(...p) : x.moveTo(...p);
             }
-            x.strokeStyle = wave % 2 ? '#d0a16b' : '#ad7849';
-            x.lineWidth = .0013;
-            x.globalAlpha = g.strength * (.13 + movement * .09) * [1, .7, .55][sim.motion];
+            x.strokeStyle = wave % 2 ? '#bd905f' : '#805333';
+            x.lineWidth = .001;
+            x.globalAlpha = g.strength * (.07 + movement * .11) * [1, .7, .55][sim.motion];
             x.stroke();
         }
         x.restore();
-        // The cavity clip from drawCup also clips every meniscus/highlight.
+        // A dark contact shadow and broken high-side meniscus join the surface
+        // to the original inner wall. Avoid drawing a complete luminous ellipse.
         const crest = Math.atan2(g.nz, g.nx);
-        for (let i = 0; i < 72; i++) {
-            const a = i / 72 * Math.PI * 2;
+        for (let i = 0; i < 80; i++) {
+            const a = i / 80 * Math.PI * 2;
             const raised = Math.max(0, Math.cos(a - crest));
-            x.beginPath(); x.moveTo(...g.point(a)); x.lineTo(...g.point(a + Math.PI / 36));
-            x.strokeStyle = raised > .6 ? '#d6af7c' : '#8e5b34';
-            x.lineWidth = .0018 + raised * g.strength * .0022;
-            x.globalAlpha = .25 + raised * g.strength * .55;
-            x.stroke();
+            x.beginPath(); x.moveTo(...g.point(a)); x.lineTo(...g.point(a + Math.PI / 40));
+            if (Math.sin(a) >= 0) {
+                x.strokeStyle = '#130c08'; x.lineWidth = .0015; x.globalAlpha = .18; x.stroke();
+            }
+            if (raised > .6 && i % 5 !== 0 && Math.sin(a) > -.3) {
+                x.strokeStyle = '#a67847'; x.lineWidth = .0015;
+                x.globalAlpha = .12 + .20 * g.strength; x.stroke();
+            }
         }
-        // A short wet line at the actual high rim connects real spills to the
-        // visible coffee. It is never drawn just because an event is active.
         if (g.spilling) {
             x.beginPath();
             for (let i = 0; i <= 18; i++) {
@@ -259,7 +311,7 @@
                 const p = [.458 + .244 * .994 * Math.cos(a), .184 - .103 * .994 * Math.sin(a)];
                 i ? x.lineTo(...p) : x.moveTo(...p);
             }
-            x.strokeStyle = '#b17b45'; x.lineWidth = .005; x.globalAlpha = .8; x.stroke();
+            x.strokeStyle = '#664025'; x.lineWidth = .006; x.globalAlpha = .9; x.stroke();
         }
         x.globalAlpha = 1;
     }

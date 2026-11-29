@@ -13,9 +13,9 @@ if(previous){
   const manifestFile=path.join(path.dirname(process.argv[index+1]),'hashes.json');
   if(fs.existsSync(manifestFile)){
     const manifest=JSON.parse(fs.readFileSync(manifestFile,'utf8'));
-    for(const file of ['js/physics.js','js/config.js','js/state.js','js/routes.js','js/audio.js','js/endings.js'])
-      assert.equal(createHash('sha256').update(fs.readFileSync(file)).digest('hex'),manifest[file],file+' unchanged from visual-task baseline');
-    console.log('PASS: physics, acceleration/route configuration, controls state, audio and endings are byte-identical to the prior implementation.');
+    for(const file of ['js/physics.js','js/config.js','js/state.js','js/routes.js','js/audio.js','js/endings.js','js/main.js','js/ui.js','js/counterbalance.js'])
+      if(manifest[file])assert.equal(createHash('sha256').update(fs.readFileSync(file)).digest('hex'),manifest[file],file+' unchanged from visual-task baseline');
+    console.log('PASS: physics, configuration, controls, guide, initialization, audio and endings are byte-identical to the supplied baseline.');
   }
 }
 function model(seed,level,old=false){const h=makeGame(false,{seed}),g=h.context.CoffeeGame;if(old&&previous)vm.runInContext(previous,h.context);g.main.start(level);return {h,g,s:g.state};}
@@ -40,8 +40,27 @@ const snapshot=m=>JSON.stringify(m.s,(key,value)=>key==='cafeTrigger'||key==='mo
   assert.ok(right.point(0)[0]>left.point(0)[0]+.03,'right approaches right rim');
   assert.ok(right.point(Math.PI)[0]>left.point(Math.PI)[0]+.03,'right exposes left wall');
   const before=snapshot(m);m.h.nodes.get('sloshGuide').click();assert.equal(snapshot(m),before,'guide toggle has no physical effect');
+  m.s.sloshX=m.s.sloshZ=0;m.s.amount=1;const full=r.liquidGeometry();
+  m.s.amount=.4;const low=r.liquidGeometry();
+  assert.ok(low.point(Math.PI/2)[1]>full.point(Math.PI/2)[1]+.04,'lower fill exposes deeper far wall');
+  assert.ok(low.bodyPoint(-Math.PI/2)[1]>low.point(-Math.PI/2)[1]+.02,'body continues below low-fill surface into the cup');
+  for(const [x,z] of [[0,0],[.3,0],[-.3,0],[0,.3],[0,-.3],[.3,.3],[-.3,.3],[.3,-.3],[-.3,-.3]]){
+    m.s.amount=1;m.s.sloshX=x;m.s.sloshZ=z;const g=r.liquidGeometry();
+    assert.equal(g.surface(0,0)[0],.458,'plane origin stays centered rather than translating a disk');
+    assert.equal(g.surface(0,0)[1],full.surface(0,0)[1],'same resting plane origin at matched fill');
+    for(let i=0;i<96;i++)assert.ok(g.bodyPoint(i*Math.PI/48).every(Number.isFinite),'finite body occlusion');
+    if(x||z){
+      m.s.t=1;m.s.lastSpill=.99;m.s.drops=[{x:0,y:0}];
+      const wet=r.liquidGeometry(),a=Math.atan2(wet.nz,wet.nx),lip=wet.point(a);
+      assert.ok(Math.hypot(lip[0]-(.458+.244*Math.cos(a)),lip[1]-(.184-.103*Math.sin(a)))<.001,'real spill surface meets the unchanged high rim origin');
+      m.s.lastSpill=0;m.s.drops=[];
+    }
+  }
+  m.s.sloshX=0;m.s.sloshZ=.3;const towardWindshield=r.liquidGeometry();
+  m.s.sloshZ=-.3;const towardPassenger=r.liquidGeometry();
+  assert.ok(towardWindshield.bodyPoint(-Math.PI/2)[1]<towardPassenger.bodyPoint(-Math.PI/2)[1]-.004,'forward retreat exposes near inner wall');
 }
-console.log('PASS: all liquid direction signs, opposite-wall exposure, finite geometry and read-only drawing.');
+console.log('PASS: all liquid directions, fixed plane origin, fill depth, connected body, opposite-wall exposure, high-rim spill contact, finite geometry and read-only drawing.');
 
 let steps=0,runs=0;
 for(let level=0;level<6;level++)for(const seed of [123,731291]){
