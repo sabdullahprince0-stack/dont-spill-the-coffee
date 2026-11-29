@@ -2,11 +2,11 @@
 
 **Six routes. One cup of coffee. One chance at love. And Newton's laws standing in your way.**
 
-A first-person, 2D physics-based arcade simulation with narrative elements, developed as a collaborative college Physics project. You promised to bring your crush coffee at campus. Survive a reckless Filipino jeepney commute by balancing an open takeaway cup against acceleration, braking and potholes. The quality of your delivery determines the ending.
+A first-person, 2D physics-based arcade simulation with narrative elements, developed as a collaborative college Physics project. You promised to bring your crush coffee at campus. Survive a reckless Filipino jeepney commute by balancing an open takeaway cup against acceleration, braking, turns and potholes. The quality of your delivery determines the ending.
 
 ## Play locally
 
-No npm packages, build tools or internet connection are required for the V0.7 baseline.
+No npm packages, build tools or internet connection are required to play.
 
 ```bash
 git clone https://github.com/sabdullahprince0-stack/dont-spill-the-coffee.git
@@ -19,16 +19,27 @@ Open `index.html` in Chrome or Edge, or open the folder in VS Code and use Live 
 | --- | --- |
 | A / Left arrow | Tilt left |
 | D / Right arrow | Tilt right |
+| W / Up arrow | Tilt forward |
+| S / Down arrow | Tilt backward |
 | R | Restart current route |
 | P | Pause / resume |
 | I | Toggle Physics Monitor |
-| On-screen arrows | Touch / pointer tilt controls |
+| Counterbalance guide button | Show recommended W/A/S/D taps near the cup, including diagonals; on by default, remembers opt-out |
+| On-screen direction pad | Four-way touch balancing; two fingers can combine directions |
 
 Sound and motion settings are available in the menu and during gameplay. Gentle, Minimal and Still motion modes do not change the simulation difficulty.
 
+Coffee now responds independently along X (right/left) and Z (forward/back), with Y vertical. Acceleration pushes coffee backward, braking pushes it forward, left turns push it right, and right turns push it left. Lean the cup toward the acceleration or turn using brief corrections. Diagonal inputs combine both axes without increasing the maximum total lean. Holding a direction still risks spilling. The circular rim model evaluates the combined liquid slope, including diagonal overflow.
+
+The liquid boundary visually exaggerates the measured slosh, rising toward the high rim and exposing the opposite inner wall. Directional meniscus highlights and restrained ripples reinforce the movement. Forward means toward the windshield/far rim; backward means toward the passenger/near rim. These cues do not alter forces, controls, coffee amount, spill thresholds or particle trajectories. See [liquid readability notes](docs/slosh-readability-review.md).
+
+The Counterbalance guide shows faded W/A/S/D keys beside the cup to prepare for scheduled disturbances, then brightens them when a brief corrective tap becomes beneficial. **PREPARE ONLY means wait; TAP TO BALANCE means tap, then release.** It forecasts actual liquid displacement/velocity and cup orientation through the known driving, turning and bump envelopes, including overlaps. It targets about 600 ms of notice before force onset when the scheduler reveals the event in time; later routes and chains provide much less notice. It never changes event timing or consumes randomness to guess unrevealed events. Near equilibrium it hides unless a known disturbance warrants preparation. Toggle it in Settings or during gameplay; `coffee-counterbalance-v01` stores only this preference (`on`/`off`), separately from progress. See [timing measurements and forecast limits](docs/counterbalance-review.md).
+
+Turns run alongside driving events, with radius and frequency configured per route. Mountain Road has the closest spacing and tightest configured turns. The monitor shows both slosh angles, both accelerations, effective turning radius and signed yaw rate. See [the turning model and validation notes](docs/lateral-turning-review.md).
+
 Exterior scenery follows the simulated jeepney velocity at the fixed 120 Hz timestep, so full throttle speeds up the scenery and braking slows it down. Gentle and Minimal retain their existing scrolling scales; Still stops scenery movement. Potholes produce a small, damped exterior movement using the existing vertical acceleration, separately from the interior's camera shake. This presentation state lives in the renderer and never feeds back into gameplay. The renderer stops scrolling at zero velocity; normal gameplay keeps its existing minimum speed of 3 m/s.
 
-Active full-throttle events target 1.9 times the cruising visual rate at the same vehicle velocity; braking targets 0.45 times. Only the visual gain is eased, with a 0.1 s response time and a gentler return to cruising. Warnings do not activate the gain. Scrolling stays continuous, with comfort caps of approximately 78 canvas pixels/s in Gentle and 28 in Minimal; Still remains motionless. Physics, camera shake, cup behavior and HUD values are unchanged. See [measured event speeds](docs/scenery-response-review.md).
+Active full-throttle events target 1.9 times the cruising visual rate at the same vehicle velocity; braking targets 0.45 times. The visual gain is eased, with a 0.1 s response time and a gentler return to cruising. Warnings do not activate the gain. Scrolling stays continuous, with comfort caps of approximately 78 canvas pixels/s in Gentle and 28 in Minimal. Turns add bounded scenery panning and subtle cabin sway; Still freezes scenery offsets. These visual effects never feed back into physics. The [earlier scenery checkpoint measurements](docs/scenery-response-review.md) document the original visual gain tuning.
 
 Route 01 uses `assets/route01-custom.png`, scaled uniformly behind the jeepney windows with a narrow blended loop overlap created in memory. The supplied PNG stays unchanged, with no additional scenery tint or mirroring. The original `assets/street.jpg` remains the fallback while the panorama is loading or if it cannot load. The other routes keep their existing artwork and lighting.
 
@@ -59,16 +70,16 @@ F is not an unlocked campaign ending in V0.7.
 
 | Course unit | Current implementation |
 | --- | --- |
-| Unit 1 — Mechanics: Motion and Newton's Laws | Vehicle speed, acceleration and distance; inertia-inspired liquid response. Newton's first law is the central gameplay concept. |
+| Unit 1 — Mechanics: Motion and Newton's Laws | Vehicle speed, acceleration and distance; independent longitudinal/lateral inertia-inspired slosh; signed centripetal acceleration v²/r and yaw rate v/r. |
 | Unit 2 — Work, Energy, and Momentum | Specific kinetic energy (J/kg) is displayed in the monitor. Explicit work and momentum calculations remain planned. |
-| Unit 3 — Gravitation and Fluid Mechanics | Gravity (9.81 m/s²), effective gravity, liquid surface tilt and a simplified overflow model. |
+| Unit 3 — Gravitation and Fluid Mechanics | Gravity (9.81 m/s²), effective gravity on both axes, liquid surface inclination and combined overflow around one circular rim. |
 | Unit 4 — Oscillations, Waves, and Thermodynamics | Damped liquid oscillations are simulated. Cooling is planned, not implemented. |
 
 The simulation uses a fixed 120 Hz timestep. The fluid model is an educational approximation, not a full fluid dynamics solver. Visual splash particles are stylized, and their screen-space acceleration should not be presented as a calibrated physical measurement. Sound synthesis is primarily for atmosphere. Press I to inspect live simulation values.
 
 ## Project structure
 
-V0.7 is separated into plain HTML, CSS and ordered classic scripts. The scripts share one explicit `window.CoffeeGame` namespace; mutable values live in `CoffeeGame.state`. Keep the script order in `index.html`, with `main.js` last. No ES module imports, runtime JSON fetches, dependencies or build step are required.
+The game extends the V0.7 baseline using plain HTML, CSS and ordered classic scripts. The scripts share one explicit `window.CoffeeGame` namespace; mutable values live in `CoffeeGame.state`. Keep the script order in `index.html`, with `main.js` last. No ES module imports, runtime JSON fetches, dependencies or build step are required.
 
 | File | Responsibility |
 | --- | --- |
@@ -80,7 +91,8 @@ V0.7 is separated into plain HTML, CSS and ordered classic scripts. The scripts 
 | `js/assets.js` | Base images, readiness and embedded HUD glyph metadata |
 | `js/routes.js` | Six route parameters and matching artwork/lighting |
 | `js/audio.js` | Procedural Web Audio soundscape and its separate random stream |
-| `js/physics.js` | Events, fixed-step simulation, slosh, overflow and droplets |
+| `js/physics.js` | Driving/turn events, independent X/Z slosh, circular-rim overflow and droplets |
+| `js/counterbalance.js` | Read-only tap forecasts, guide stability and its optional preference |
 | `js/render.js` | Canvas scenery, cup/liquid geometry and raster HUD lettering |
 | `js/endings.js` | Grade thresholds, precise campaign average, results and dialogue |
 | `js/ui.js` | Menus, route buttons, settings, monitor and input wiring |
@@ -92,19 +104,31 @@ Route-specific image creation stays with its route mapping. Droplet spawn positi
 Optional development checks (Node 24 and Git; neither is needed to play):
 
 ```bash
-node tools/refactor-check.mjs
-node tools/browser-check.mjs
+node tools/turning-check.mjs
+node tools/slosh-readability-check.mjs
+node tools/counterbalance-check.mjs
+node tools/predictive-guide-check.mjs
+node tools/release-check.mjs
+node tools/scenery-event-check.mjs
+node tools/turning-review.mjs
+node tools/render-smoke-check.mjs
 ```
 
-The first compares against the original V0.7 source at Git commit `0762552`, including seeded physics replays and asset checksums. The second uses an installed Chrome with a temporary profile to compare both versions over `file://`; pass an executable path as its first argument to use another Chrome/Edge installation. Browser screenshots and observations are written to a temporary folder printed by the command. These tools do not read or change your regular browser saves.
+The physics check covers direction signs, independent and combined disturbances, circular-rim capacity, diagonal spilling, deterministic replay, frame-rate independence, numerical stability, controls, unchanged artwork and existing saves. It also compares the original longitudinal driving and pothole formulas after moving longitudinal acceleration to Z.
 
-For the Route 01 panorama, run `node tools/panorama-check.mjs` instead. The older refactor checks require the original Route 01 rendering. The panorama check compares seeded physics and all original asset checksums, verifies Routes 02–06 and the fallback against the original pixels, and tests offline loading, responsive framing, both scroll boundaries and motion settings. It saves actual gameplay screenshots, observations and a playable sequence of live transition frames in the printed temporary folder. The transition review starts the scenery near its wrap boundary; gameplay then runs through the transition with the normal animation loop. It uses an isolated Chrome profile and requires no npm packages.
+The readability check verifies opposite-wall exposure, liquid geometry signs and read-only drawing, then compares complete deterministic route runs with guide toggles and liquid drawing. Its optional `--baseline previous-render.js` argument compares against a saved earlier renderer. If an accompanying `hashes.json` exists, it also checks that the physical source files are byte-identical to that snapshot.
 
-Run `node tools/scenery-check.mjs` for velocity-responsive motion checks. It tests frame-rate independence at 20, 30, 60, 120 and 144 FPS plus irregular frame timing, pause/restart, zero velocity, bump damping and both loop boundaries across all six routes. The printed temporary folder contains a live offline review copy at `live/index.html`, with route selection, replayable full-throttle/brake/pothole events and the normal motion controls. Its `demo.html` provides a timeline of captured Chrome frames for closer inspection. Event timing and extra controls exist only in the review artifacts. Both tools leave the production physics unchanged; artwork pixel comparisons use matching scroll and bump coordinates to isolate the artwork from its new motion.
+The counterbalance check retains isolated angular tests, stability and preference handling, simulated brief-tap play and deterministic route equivalence. The predictive guide check compares known force envelopes and forecast spills against real physics, measures faded/active timing and verifies active inputs help without extra predicted spill. An optional `--baseline <snapshot-directory>` on the counterbalance check verifies byte-identical physics and compares full route replays against pre-task guide/renderer/UI/main snapshots. These checks are automated, not human playtests.
 
-`node tools/scenery-event-check.mjs` measures naturally generated events across all routes, all motion settings and two seeds. It checks throttle/brake ratios and comfort caps, and writes before/after measurements to a temporary JSON file. Its default baseline is the prior velocity-only mapping; pass `--baseline path/to/previous/render.js` to execute a saved previous renderer alongside the current one and compare every simulation state and RNG call.
+The turning review uses an installed Chrome and an isolated temporary profile. It tests native desktop keyboard input and mobile multitouch across all six routes, inspects the monitor, checks looping with turning pan, and saves screenshots plus an offline review demo. It captures faded/active key cues and eight liquid directions, checks the cup mask against sprite-only reference pixels, and creates a side-by-side gallery. Pass a Chrome/Edge executable as the first argument if needed; `--baseline previous-render.js` adds matched-state before/after captures. The temporary demo independently schedules throttle, braking, turns, potholes and combinations, with adjustable notice and visible first-preview/first-active timing. Its Coffee-direction presets reset the cup and use matched test-force strengths without directly setting slosh. The default 1100 ms demo notice makes both phases easy to inspect; Natural events uses the unchanged game scheduler. These test controls exist only in the temporary copy.
 
-`node tools/render-smoke-check.mjs` checks actual startup and visible rendering in a clean Chrome profile over offline `file://` and a temporary localhost server. It clicks the menu buttons to start gameplay, checks initialization and loaded resources, records console/request errors, and saves menu/gameplay screenshots plus observations to a printed temporary folder. The server and browser close after the check.
+The startup smoke check uses actual menu-button clicks over offline file access and a temporary localhost server. It records console/resource errors and screenshots of the menu and active gameplay. All browser artifacts stay in the printed temporary folders; no test reads your regular browser saves.
+
+The release check exercises all natural driving/turn events, chains, overlaps and recovery on twelve full seeded routes. It verifies that guide/audio processing preserves simulation state and the gameplay random stream, and checks active recommendation benefit, all ending/score thresholds, progress migration, Continue/Start and monitor refresh. The browser review also checks Chrome accessibility names, keyboard focus/navigation, control semantics, sound fades and naturally scheduled events on the native animation loop. See [release validation](docs/release-validation.md) for results and test scope. The latest implementation has been manually playtested and approved.
+
+The scenery event check measures natural throttle/brake events across all six routes, two seeds and all three motion settings using the current four-directional correction policy. It verifies speed ratios, comfort caps and Still mode, and writes measurements only to a temporary folder.
+
+Earlier refactor and scenery checkpoint tools remain in tools/ for historical comparisons. Their one-axis state/source-equality assertions target the previous physics and are not the regression oracle for this two-axis branch. The current commands above cover the updated mechanics. No packages or build step are required.
 
 ## Contributing
 
@@ -133,11 +157,14 @@ Open a pull request on GitHub targeting `main`. Explain your changes, the physic
 - [x] Painterly graphics, route lighting, HUD and reduced motion
 - [x] Procedural soundscape and interactive menu
 - [x] Physics Monitor and overall-grade text endings
-- [ ] Separate the codebase without changing behavior
+- [x] Separate the codebase without changing behavior
+- [x] Independent longitudinal/lateral slosh, turning and four-directional controls
+- [x] Improved liquid readability and predictive counterbalance guidance
+- [x] Document and manually playtest the approved two-axis implementation
 - [ ] Add educational work and momentum calculations
 - [ ] Consider route-dependent coffee cooling and secondary dialogue, subject to team approval
 - [ ] Design character art and illustrated grade-dependent cutscenes
-- [ ] Complete credits, physics documentation and final playtesting
+- [ ] Complete team credits and asset licensing review
 
 ## Credits and asset use
 
