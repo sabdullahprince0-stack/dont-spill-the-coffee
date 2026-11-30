@@ -41,7 +41,7 @@ Exterior scenery follows the simulated jeepney velocity at the fixed 120 Hz time
 
 Active full-throttle events target 1.9 times the cruising visual rate at the same vehicle velocity; braking targets 0.45 times. The visual gain is eased, with a 0.1 s response time and a gentler return to cruising. Warnings do not activate the gain. Scrolling stays continuous, with comfort caps of approximately 78 canvas pixels/s in Gentle and 28 in Minimal. Turns add bounded scenery panning and subtle cabin sway; Still freezes scenery offsets. These visual effects never feed back into physics. The [earlier scenery checkpoint measurements](docs/scenery-response-review.md) document the original visual gain tuning.
 
-Route 01 uses `assets/route01-custom.png`, scaled uniformly behind the jeepney windows with a narrow blended loop overlap created in memory. The supplied PNG stays unchanged, with no additional scenery tint or mirroring. The original `assets/street.jpg` remains the fallback while the panorama is loading or if it cannot load. The other routes keep their existing artwork and lighting.
+Routes 01 and 02 use `assets/route01-custom.png` and `assets/route02-custom.png`, scaled uniformly behind the jeepney windows with a narrow blended loop overlap created in memory. The supplied PNGs stay unchanged, with no additional scenery tint or mirroring. Route 02 depicts City Traffic in Buhangin, including its painted signage and billboard. The original `assets/street.jpg` and `assets/street-2.jpg` remain their respective fallbacks while a panorama is loading or if it cannot load. Routes 03–06 keep their existing artwork and lighting.
 
 ## Routes
 
@@ -84,7 +84,7 @@ The game extends the V0.7 baseline using plain HTML, CSS and ordered classic scr
 | File | Responsibility |
 | --- | --- |
 | `index.html` | Markup, accessible labels, existing DOM IDs and local stylesheet/script links |
-| `assets/` | Approved artwork, Route 01 custom panorama and HUD metadata |
+| `assets/` | Approved artwork, Route 01/02 custom panoramas and HUD metadata |
 | `css/styles.css` | All styles, including responsive layout |
 | `js/config.js` | Namespace, physical/model constants, motion modes and clamp helper |
 | `js/state.js` | Shared state, preferences, save migration and progress persistence |
@@ -110,6 +110,7 @@ node tools/counterbalance-check.mjs
 node tools/predictive-guide-check.mjs
 node tools/release-check.mjs
 node tools/scenery-event-check.mjs
+node tools/route02-panorama-check.mjs
 node tools/turning-review.mjs
 node tools/render-smoke-check.mjs
 node tools/liquid-volume-review.mjs
@@ -130,6 +131,8 @@ The release check exercises all natural driving/turn events, chains, overlaps an
 The liquid volume review generates a temporary offline nine-direction comparison with fill/slosh/route controls, a before/after selector and in-game captures from actual force integration. It reuses the real renderer and artwork; diagnostic poses are confined to the temporary copy. Pass `--baseline previous-render.js` to compare a saved renderer, otherwise it uses the renderer in `HEAD`. All generated files stay in the printed temporary directory.
 
 The scenery event check measures natural throttle/brake events across all six routes, two seeds and all three motion settings using the current four-directional correction policy. It verifies speed ratios, comfort caps and Still mode, and writes measurements only to a temporary folder.
+
+The Route 02 panorama check compares full seeded route runs with the pre-integration `d5bd679` route mapping, checks unchanged runtime/artwork against that baseline, and verifies offline Chrome rendering at desktop, mobile portrait and landscape sizes. It checks the original Route 02 fallback, tint bypass, both loop boundaries with turning pan, and unchanged rendering on the other five routes (allowing one channel level of canvas rounding). It saves actual gameplay screenshots and a live-wrap frame gallery to a printed temporary folder. The fixed baseline keeps the check repeatable after committing the artwork change.
 
 Earlier refactor and scenery checkpoint tools remain in tools/ for historical comparisons. Their one-axis state/source-equality assertions target the previous physics and are not the regression oracle for this two-axis branch. The current commands above cover the updated mechanics. No packages or build step are required.
 
