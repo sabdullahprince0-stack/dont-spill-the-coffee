@@ -235,7 +235,7 @@ try{
   await capture('three-axes',true);
   for(const mobile of [false,true]){
     await viewport(mobile?390:1280,mobile?844:800,mobile);await c.send('Emulation.setTouchEmulationEnabled',{enabled:mobile});
-    for(let level=0;level<6;level++){
+    for(let level=0;level<await c.evaluate('CoffeeGame.routes.levels.length');level++){
       await c.evaluate(`document.getElementById('review-route').value='${level}';document.getElementById('review-route').dispatchEvent(new Event('change'))`);
       await click('[data-fixture="throttle-left"]');await sleep(850);
       const s=await state();assert.equal(s.level,level);assert.ok(s.ax<0&&s.az>0&&s.x>0&&s.z<0);assert.ok(s.pan>0,'left yaw pans world right');
@@ -257,7 +257,7 @@ try{
   await c.evaluate(`document.getElementById('review-route').value='3';document.getElementById('review-route').dispatchEvent(new Event('change'))`);await click('[data-fixture="throttle-left"]');await sleep(1000);await click('#physicsToggle');
   assert.ok(await c.evaluate(`['pax','paz','pradius','pyaw','ptheta','pthetaZ','pslosh','psloshZ'].every(id=>Number.isFinite(Number(document.getElementById(id).textContent)))`),'monitor values');await capture('physics-monitor');await click('#physicsToggle');
   // Freeze the actual renderer at each wrap, with nonzero turning pan retained.
-  for(let level=0;level<6;level++){
+  for(let level=0;level<await c.evaluate('CoffeeGame.routes.levels.length');level++){
     await c.evaluate(`CoffeeGame.main.start(${level});CoffeeGame.ui.pause();document.getElementById('panel').hidden=true;CoffeeGame.render.scenery.pan=9;CoffeeGame.render.draw()`);
     const width=await c.evaluate(`(()=>{const g=CoffeeGame,im=g.routes.imageFor('street');return g.routes.art[g.state.level].panorama?(im.naturalWidth-Math.round(im.naturalHeight*.16))*294/im.naturalHeight:294*im.width/im.height})()`);
     const sample=async offset=>{await c.evaluate(`CoffeeGame.render.scenery.scroll=${offset};CoffeeGame.render.draw()`);return capture(null,true);};
@@ -293,6 +293,6 @@ try{
   await viewport(1500,1000);await c.send('Page.navigate',{url:pathToFileURL(path.join(output,'directions.html')).href});await sleep(500);
   const height=await c.evaluate(`document.documentElement.scrollHeight`);
   const {data:sheet}=await c.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:true,clip:{x:0,y:0,width:1500,height,scale:1}});fs.writeFileSync(path.join(output,'directions-side-by-side.png'),Buffer.from(sheet,'base64'));
-  console.log('PASS: real force directions, combined/pothole events, all six routes on desktop/mobile, multitouch, monitor, landscape, looping with pan and Still; no browser errors.');
+  console.log('PASS: real force directions, combined/pothole events, all four routes on desktop/mobile, multitouch, monitor, landscape, looping with pan and Still; no browser errors.');
   console.log('Review demo:',path.join(demo,'index.html'));console.log('Screenshots:',output);
 }finally{if(c){await c.send('Browser.close').catch(()=>{});c.socket.close();}browser.kill();}

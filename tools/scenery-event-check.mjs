@@ -7,11 +7,12 @@ import os from 'node:os';
 import path from 'node:path';
 import vm from 'node:vm';
 import { makeGame } from './refactor-check.mjs';
+const routeCount = makeGame(false).context.CoffeeGame.routes.levels.length;
 
 const baselineIndex=process.argv.indexOf('--baseline');
 const previous=baselineIndex>=0?fs.readFileSync(process.argv[baselineIndex+1],'utf8'):null;
 const report={units:'canvas pixels per second, before the existing 1.017 camera scale',routes:[]};
-for(let level=0;level<6;level++)for(const motion of [0,1,2])for(const seed of [123,731291]){
+for(let level=0;level<routeCount;level++)for(const motion of [0,1,2])for(const seed of [123,731291]){
   const g=makeGame(false,{seed}),r=g.context.CoffeeGame.render;
   let old;
   if(previous){

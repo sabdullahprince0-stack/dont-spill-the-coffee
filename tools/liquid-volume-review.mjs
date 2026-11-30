@@ -80,9 +80,10 @@ try {
         fs.writeFileSync(path.join(output, name + '.png'), Buffer.from(data, 'base64'));
     }
     await screenshot('nine-directions', true);
-    assert.equal(await c.evaluate("document.getElementById('review-route').options.length"),6,'all route palettes selectable');
-    await c.evaluate("document.getElementById('review-route').value='5';volumeReview.render()");
-    assert.equal(await c.evaluate('CoffeeGame.state.level'),5,'route selector uses actual route artwork');
+    assert.equal(await c.evaluate("document.getElementById('review-route').options.length"),await c.evaluate('CoffeeGame.routes.levels.length'),'all route palettes selectable');
+    const lastRoute = await c.evaluate('CoffeeGame.routes.levels.length - 1');
+    await c.evaluate(`document.getElementById('review-route').value='${lastRoute}';volumeReview.render()`);
+    assert.equal(await c.evaluate('CoffeeGame.state.level'),lastRoute,'route selector uses actual route artwork');
     await screenshot('night-directions',true);
     await c.evaluate("document.getElementById('review-route').value='0';volumeReview.render()");
     await c.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });

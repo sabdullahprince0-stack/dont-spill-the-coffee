@@ -4,14 +4,12 @@
     const sim = game.state;
     const neighborhood = new Image();
     neighborhood.src = 'assets/route01-custom.png';
-    const levels = [['The neighborhood', 32, 2.8, 0.45], ['City traffic', 38, 4.2, .7], ['Pothole province', 42, 4.8, 1.5], ['Mountain road', 46, 5.8, 1.25], ['Highway madness', 48, 7, 1.0], ['The jeepney final boss', 55, 8.2, 2.1]];
+    const levels = [['The Neighborhood', 32, 2.8, 0.45], ['City Traffic', 38, 4.2, .7], ['Highway Madness', 48, 7, 1.0], ['The Final Delivery', 55, 8.2, 2.1]];
     // Gap is measured after a turn ends. Radii are metres; maxA selects a wider
     // entry radius at high speed, not a clamp on the actual v²/r acceleration.
     const turns = [
         { first: 4, gap: [5.5, 8], duration: [2.2, 3], radius: [75, 120], intensity: 1, maxA: 1.8 },
         { first: 3.5, gap: [4.5, 7], duration: [2.1, 3], radius: [60, 100], intensity: 1, maxA: 2.5 },
-        { first: 3, gap: [4, 6], duration: [2.2, 3.2], radius: [48, 85], intensity: 1, maxA: 3 },
-        { first: 2, gap: [1.2, 2], duration: [2.6, 3.6], radius: [28, 48], intensity: 1.1, maxA: 3.5 },
         { first: 5, gap: [8, 12], duration: [2.5, 3.5], radius: [140, 220], intensity: .9, maxA: 2.8 },
         { first: 2.5, gap: [2.5, 4.5], duration: [2.1, 3.1], radius: [40, 70], intensity: 1, maxA: 4.2 }
     ];
@@ -22,7 +20,8 @@
             cup: game.assets.images.cup,
             tint: 'rgba(36,22,26,.18)'
         }];
-    for (let i = 2; i <= 6; i++) {
+    // Asset suffixes keep their original IDs; removed-route files stay in assets/.
+    for (const i of game.config.campaignSources.slice(1).map(source => source + 1)) {
         let art = {};
         for (const [key, file] of Object.entries({
             street: `street-${i}.jpg`,
@@ -53,6 +52,7 @@
     }
     game.routes = {
         levels,
+        sourceIndices: game.config.campaignSources,
         turns,
         art: routeArt,
         imageFor: routeImage

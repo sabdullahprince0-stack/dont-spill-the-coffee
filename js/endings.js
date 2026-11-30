@@ -41,33 +41,34 @@
         el.hidden = false;
     }
     function finish() {
+        const lastRoute = game.routes.levels.length - 1;
         sim.state = 'end';
         let g = game.endings.grade(sim.amount), pass = sim.amount >= .4;
         sim.save.best[sim.level] = Math.max(sim.save.best[sim.level] || 0, sim.amount);
         if (pass)
-            sim.save.unlocked = Math.max(sim.save.unlocked, Math.min(5, sim.level + 1));
+            sim.save.unlocked = Math.max(sim.save.unlocked, Math.min(lastRoute, sim.level + 1));
         game.persistProgress();
         game.ui.routes();
         game.audio.result(pass);
         let desc = `${game.endings.percent(sim.amount)} delivered · Grade ${g}. `;
         if (!pass)
             desc += 'Your crush received a cup of disappointment. Try again.';
-        else if (sim.level === 5)
+        else if (sim.level === lastRoute)
             desc += 'You made it to campus! Your overall grade determines the ending.';
         else
             desc += 'Delivery accepted! Next route unlocked.';
         let buttons = [['Retry', () => game.main.start(sim.level)]];
-        if (pass && sim.level < 5)
+        if (pass && sim.level < lastRoute)
             buttons.push(['Next route →', () => game.main.start(sim.level + 1)]);
         let total = game.endings.campaignScore();
         if (total !== null) {
             desc += ` Overall: ${game.endings.percent(total)} (${game.endings.grade(total)}).`;
             buttons.push(['View ending', game.endings.showEnding]);
         }
-        else if (pass && sim.level === 5)
-            desc += ' Complete all six routes successfully to unlock the ending.';
+        else if (pass && sim.level === lastRoute)
+            desc += ' Complete all four routes successfully to unlock the ending.';
         buttons.push(['Main menu', game.ui.showCafe]);
-        game.ui.panel(pass ? (sim.level === 5 ? 'YOU MADE IT!' : 'DELIVERY COMPLETE') : 'DELIVERY FAILED', desc, buttons);
+        game.ui.panel(pass ? (sim.level === lastRoute ? 'YOU MADE IT!' : 'DELIVERY COMPLETE') : 'DELIVERY FAILED', desc, buttons);
     }
     game.endings = {
         grade,

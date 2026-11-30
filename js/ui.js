@@ -226,17 +226,17 @@
             if (!sim.muted)
                 game.audio.unlock();
         };
-        $('menuStart').onclick = () => game.ui.cafePanel('One coffee. One crush.', 'Get the coffee to campus with at least 40% remaining. Use WASD or arrow keys to lean the cup in four directions. Lean toward acceleration or a turn; use brief corrections. Six routes await.\nStarting at Route 1 does not erase your records.', [['Begin journey', () => game.main.start(0)], ['Back', game.ui.closeCafeDialog]]);
+        $('menuStart').onclick = () => game.ui.cafePanel('One coffee. One crush.', 'Get the coffee to campus with at least 40% remaining. Use WASD or arrow keys to lean the cup in four directions. Lean toward acceleration or a turn; use brief corrections. Four routes await.\nStarting at Route 1 does not erase your records.', [['Begin journey', () => game.main.start(0)], ['Back', game.ui.closeCafeDialog]]);
         $('menuContinue').onclick = () => {
             if (game.endings.campaignScore() === null) {
                 game.main.start(clamp(sim.save.unlocked, 0, game.routes.levels.length - 1));
                 return;
             }
             game.ui.cafePanel('Journey complete', `Overall delivery: ${game.endings.percent(game.endings.campaignScore())} · Grade ${game.endings.grade(game.endings.campaignScore())}. Replay any route to improve your ending.`, [['View ending', () => {
-                        game.main.start(5);
+                        game.main.start(game.routes.levels.length - 1);
                         game.endings.showEnding();
                     }
-                ], ['Continue journey', () => game.main.start(5)], ['Back', game.ui.closeCafeDialog]]);
+                ], ['Continue journey', () => game.main.start(game.routes.levels.length - 1)], ['Back', game.ui.closeCafeDialog]]);
         };
         $('menuSettings').onclick = game.ui.cafeSettings;
         $('menuCredits').onclick = () => game.ui.cafePanel('Credits', "Don't Spill the Coffee!\nConcept, art direction and playtesting: game creator\nIllustrations and programming assistance: ChatGPT\nTypography: Hogfish DEMO (license pending)\nMade for the love of coffee, physics and the Filipino commute.", [['Back', game.ui.closeCafeDialog]]);

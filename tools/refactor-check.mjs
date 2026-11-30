@@ -17,7 +17,9 @@ export const originalBridge = `globalThis.testGame = { sim: {${stateNames.map(n 
 export const currentBridge = `globalThis.testGame = {sim:CoffeeGame.state,...CoffeeGame.main,...CoffeeGame.endings,...CoffeeGame.physics,...CoffeeGame.render,...CoffeeGame.ui,audio:CoffeeGame.audio};`;
 
 export function makeGame(original, options = {}) {
-  const html = original ? originalHTML : currentHTML;
+  // A pinned Git revision can serve as the pre-change campaign/physics oracle.
+  const read = file => options.ref ? execFileSync('git', ['show', `${options.ref}:${file}`], { cwd: root, encoding: 'utf8' }) : fs.readFileSync(root + file, 'utf8');
+  const html = original ? originalHTML : options.ref ? read('index.html') : currentHTML;
   const nodes = new Map(), listeners = {}, storage = new Map(Object.entries(options.storage || {}));
   let randomSeed = options.seed || 123, randomCalls = 0, raf, audioClock = 0;
   const canvasCalls = [], audioCalls = [];
@@ -70,7 +72,7 @@ export function makeGame(original, options = {}) {
   context.window = context;
   if (original) vm.runInContext(html.match(/<script>([\s\S]*?)<\/script>/)[1] + '\n' + originalBridge, context);
   else {
-    for (const m of html.matchAll(/<script src="([^"]+)"/g)) vm.runInContext(fs.readFileSync(root + m[1], 'utf8'), context, { filename: m[1] });
+    for (const m of html.matchAll(/<script src="([^"]+)"/g)) vm.runInContext(read(m[1]), context, { filename: m[1] });
     vm.runInContext(currentBridge, context);
   }
   const game = context.testGame;

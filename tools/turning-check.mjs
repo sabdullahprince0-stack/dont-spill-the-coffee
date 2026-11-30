@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
 import { makeGame, root } from './refactor-check.mjs';
+const routeCount = makeGame(false).context.CoffeeGame.routes.levels.length;
 
 const near=(a,b,message,tolerance=1e-9)=>assert.ok(Math.abs(a-b)<tolerance,`${message}: ${a} / ${b}`);
 function model(level=0,seed=123){const h=makeGame(false,{seed});const g=h.context.CoffeeGame;g.render.draw=()=>{};g.main.start(level);return {h,g,s:g.state};}
@@ -107,7 +108,7 @@ function correction(s,i){
   const z=i%48<18&&Math.abs(targetZ-s.tiltZ)>.09?Math.sign(targetZ-s.tiltZ):0;
   return {left:x<0,right:x>0,forward:z>0,backward:z<0};
 }
-for(let level=0;level<6;level++)for(const seed of [123,731291])for(const policy of ['neutral','corrections']){
+for(let level=0;level<routeCount;level++)for(const seed of [123,731291])for(const policy of ['neutral','corrections']){
   const a=model(level,seed),b=model(level,seed),still=model(level,seed);still.s.motion=2;
   const turnStarts=new Set();
   let i=0;
@@ -127,7 +128,7 @@ for(let level=0;level<6;level++)for(const seed of [123,731291])for(const policy 
 console.log('PASS: deterministic full routes, finite states and identical physics across motion modes.');
 console.table(balance);
 
-for(let level=0;level<6;level++){
+for(let level=0;level<routeCount;level++){
   let reference;
   for(const fps of [20,30,60,120,144,'jitter']){
     const m=model(level);let now=0,i=0;
@@ -137,7 +138,7 @@ for(let level=0;level<6;level++){
     if(!reference)reference=value;else {assert.equal(value.core,reference.core,'frame-independent physics');near(value.scroll,reference.scroll,'frame-independent scroll');near(value.pan,reference.pan,'frame-independent pan');}
   }
 }
-console.log('PASS: actual fixed-step main loop at 20/30/60/120/144 FPS plus jitter on all six routes.');
+console.log('PASS: actual fixed-step main loop at 20/30/60/120/144 FPS plus jitter on all four routes.');
 
 {
   const m=fixture(null);
@@ -153,8 +154,8 @@ console.log('PASS: actual fixed-step main loop at 20/30/60/120/144 FPS plus jitt
   }
   for(const score of [.399,.4,.6,.8,.95])near(m.g.endings.grade(score)==='F'?0:1,score<.4?0:1,'pass threshold');
   const saved=makeGame(false,{storage:{'coffee-delivery-v03':'{"unlocked":4,"best":[0.95,0.8]}','coffee-motion-v03':'minimal'}});
-  assert.equal(saved.sim.save.unlocked,4);assert.equal(saved.sim.save.best[0],.95);assert.equal(saved.sim.motion,1);
-  const migrated=makeGame(false,{storage:{'coffee-delivery-v1':'{"unlocked":3}'}});assert.equal(migrated.sim.save.unlocked,3);
+  assert.equal(saved.sim.save.unlocked,2);assert.equal(saved.sim.save.best[0],.95);assert.equal(saved.sim.motion,1);
+  const migrated=makeGame(false,{storage:{'coffee-delivery-v1':'{"unlocked":3}'}});assert.equal(migrated.sim.save.unlocked,2);
   const restricted=makeGame(false,{storageThrows:true});restricted.start(0);assert.equal(restricted.sim.state,'play');
 }
 console.log('PASS: extreme combined-force stability, unchanged artwork, grades and existing save compatibility.');
