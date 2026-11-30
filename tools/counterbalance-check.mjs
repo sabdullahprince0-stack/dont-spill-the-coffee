@@ -6,6 +6,7 @@ import vm from 'node:vm';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { makeGame, root } from './refactor-check.mjs';
+const routeCount = makeGame(false).context.CoffeeGame.routes.levels.length;
 
 const arg = process.argv.indexOf('--baseline');
 const baseline = arg < 0 ? null : process.argv[arg + 1];
@@ -53,7 +54,7 @@ for (const [ax, az, key] of [[0,3,'W'],[0,-3,'S'],[3,0,'D'],[-3,0,'A'],[3,3,'WD'
 console.log('PASS: W/S/A/D and four diagonals reduce real liquid oscillation and peak displacement versus neutral/opposite taps.');
 
 // Include states with changing orientation, held input, velocity and deep slosh.
-for (let level = 0; level < 6; level++) {
+for (let level = 0; level < routeCount; level++) {
     subject.g.main.start(level);
     for (let i = 0; i < 1100 && subject.s.state === 'play'; i++) {
         subject.s.keys = { left: i % 151 < 20, forward: i % 233 < 35, backward: i % 317 > 260 };
@@ -119,7 +120,7 @@ console.log('PASS: deadband, confirmation, reversal, no rapid flicker, restart, 
 
 // Exercise changing real event envelopes: a simple simulated player follows
 // each cue with a 150 ms tap and at least 150 ms release, never perfect control.
-for (let level = 0; level < 6; level++) {
+for (let level = 0; level < routeCount; level++) {
     const deliveries = [];
     for (const guided of [false, true]) {
         const { g, s } = model({ seed: 123 });
@@ -138,7 +139,7 @@ for (let level = 0; level < 6; level++) {
     assert.ok(deliveries[1] > deliveries[0], 'guided taps preserve more coffee on changing route ' + (level + 1));
     assert.ok(deliveries[1] >= .4, 'simulated guided tap policy passes route ' + (level + 1));
 }
-console.log('PASS: simulated brief taps following the cues improve delivery on all six seeded routes; this is not a human playtest.');
+console.log('PASS: simulated brief taps following the cues improve delivery on all four seeded routes; this is not a human playtest.');
 
 if (baseline) {
     const hashes = JSON.parse(fs.readFileSync(path.join(baseline, 'hashes.json')));
@@ -146,7 +147,7 @@ if (baseline) {
         assert.equal(createHash('sha256').update(fs.readFileSync(root + file)).digest('hex'), hashes[file], file + ' byte-identical to task baseline');
 }
 let steps = 0;
-for (let level = 0; level < 6; level++) for (const seed of [123, 731291]) {
+for (let level = 0; level < routeCount; level++) for (const seed of [123, 731291]) {
     const a = model({ seed }, true), b = model({ seed });
     a.g.main.start(level); b.g.main.start(level);
     let i = 0;
@@ -166,4 +167,4 @@ for (let level = 0; level < 6; level++) for (const seed of [123, 731291]) {
     }
 }
 for (const match of fs.readFileSync(root + 'index.html','utf8').matchAll(/(?:src|href)="([^"]+)"/g)) assert.ok(fs.existsSync(root + match[1]), match[1]);
-console.log(`PASS: ${steps} identical paired steps across 12 full routes with coaching and toggles${baseline ? ' versus pre-task snapshot' : ''}; entry paths exist.`);
+console.log(`PASS: ${steps} identical paired steps across ${routeCount * 2} full routes with coaching and toggles${baseline ? ' versus pre-task snapshot' : ''}; entry paths exist.`);

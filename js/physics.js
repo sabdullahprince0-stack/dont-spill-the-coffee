@@ -25,12 +25,13 @@
     }
     function newTurn() {
         const route = game.routes.turns[sim.level];
+        const difficulty = game.routes.sourceIndices[sim.level];
         const between = range => range[0] + turnRandom() * (range[1] - range[0]);
         const direction = turnRandom() < .5 ? -1 : 1;
         const radius = Math.max(between(route.radius), sim.speed * sim.speed * route.intensity / route.maxA);
         sim.turn = {
             kind: direction < 0 ? 'LEFT TURN!' : 'RIGHT TURN!', direction,
-            start: sim.t + Math.max(.4, .7 - sim.level * .04),
+            start: sim.t + Math.max(.4, .7 - difficulty * .04),
             dur: between(route.duration), radius, intensity: route.intensity
         };
         sim.nextTurn = sim.turn.start + sim.turn.dur + between(route.gap);
@@ -93,11 +94,13 @@
         }
     }
     function newEvent() {
+        // Campaign position changes; the retained route's original tuning does not.
+        const difficulty = game.routes.sourceIndices[sim.level];
         let l = game.routes.levels[sim.level], r = Math.random(), chained = sim.chain !== null;
         let kind = chained ? sim.chain : (r < .36 ? 'BRAKE!' : r < .72 ? 'FULL THROTTLE!' : r < .92 ? 'POTHOLE!' : 'ROUGH ROAD!');
         sim.chain = null;
         let bump = kind === 'POTHOLE!' || kind === 'ROUGH ROAD!', sign = kind === 'BRAKE!' ? -1 : 1;
-        let warn = Math.max(.28, .72 - sim.level * .075);
+        let warn = Math.max(.28, .72 - difficulty * .075);
         if (chained)
             warn = Math.max(.2, warn * .7);
         sim.event = {
@@ -106,8 +109,8 @@
             dur: bump ? (kind === 'ROUGH ROAD!' ? 1.0 : .72) : .8 + Math.random() * 1.05,
             force: sign * l[2] * (.8 + Math.random() * .28) * 1.2
         };
-        let gap = .55 + Math.random() * Math.max(.35, 1.3 - sim.level * .18);
-        if (!chained && sim.level >= 1 && Math.random() < .14 + sim.level * .11) {
+        let gap = .55 + Math.random() * Math.max(.35, 1.3 - difficulty * .18);
+        if (!chained && difficulty >= 1 && Math.random() < .14 + difficulty * .11) {
             sim.chain = bump ? (Math.random() < .5 ? 'BRAKE!' : 'FULL THROTTLE!') : (Math.random() < .6 ? 'POTHOLE!' : kind === 'BRAKE!' ? 'FULL THROTTLE!' : 'BRAKE!');
             gap = .06 + Math.random() * .16;
         }

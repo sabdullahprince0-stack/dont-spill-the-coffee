@@ -4,7 +4,7 @@
 
 These instructions apply throughout this repository. This is a collaborative college Physics project: an atmospheric first-person 2D arcade simulation about delivering coffee to a crush via a reckless Filipino jeepney. Respect the team's approved design and keep the code approachable for classmates learning programming and physics.
 
-Baseline: V0.7 (Physics & Endings). The original package was inspected for this guide; the live repository may have newer changes. Inspect the current working tree, git status and actual source before editing. Do not assume the target architecture below already exists. Preserve uncommitted work and ask the user before destructive operations or changing unrelated features. Do not commit, push, merge, change repository settings or publish unless requested.
+Baseline: V0.7 (Physics & Endings). The campaign now has four routes (original 01, 02, 05 and 06). The original package was inspected for this guide; the live repository may have newer changes. Inspect the current working tree, git status and actual source before editing. Do not assume the target architecture below already exists. Preserve uncommitted work and ask the user before destructive operations or changing unrelated features. Do not commit, push, merge, change repository settings or publish unless requested.
 
 ## First priority: behavior-preserving separation
 
@@ -34,10 +34,10 @@ AGENTS.md
 
 ## Gameplay invariants
 
-- Six routes; each starts with a full cup and runs for its existing fixed duration unless the cup empties first. Keep route order, artwork and lighting mapping unchanged.
+- Four routes; each starts with a full cup and runs for its existing fixed duration unless the cup empties first. Keep the approved order (The Neighborhood, City Traffic, Highway Madness, The Final Delivery), artwork and original lighting mapping unchanged.
 - Inputs: A/D, arrow keys, pointer controls; R restart, P pause, I Physics Monitor. Preserve blur-to-pause, key clearing, menu keyboard behavior and accessible labels.
 - Pass threshold 40%; unlock next route only on success. Continue resumes the highest unlocked route or completed campaign options; Start does not erase progress.
-- Grades: S >= .95, A >= .80, B >= .60, C >= .40, otherwise F. Overall score averages six best successful deliveries and is unavailable until each route passes. Preserve numeric precision and existing save compatibility. F is a failed attempt, not a completed-campaign ending.
+- Grades: S >= .95, A >= .80, B >= .60, C >= .40, otherwise F. Overall score averages four best successful deliveries and is unavailable until each route passes. Preserve numeric precision and existing save compatibility. F is a failed attempt, not a completed-campaign ending.
 - Preserve all text endings and existing menu flow. Character art and temperature features are not yet implemented.
 
 ## Physics invariants (V0.7)
@@ -59,16 +59,14 @@ Route parameters (name, duration in seconds, configured horizontal intensity, bu
 | --- | ---: | ---: | ---: |
 | The neighborhood | 32 | 2.8 | 0.45 |
 | City traffic | 38 | 4.2 | 0.7 |
-| Pothole province | 42 | 4.8 | 1.5 |
-| Mountain road | 46 | 5.8 | 1.25 |
 | Highway madness | 48 | 7 | 1.0 |
-| The jeepney final boss | 55 | 8.2 | 2.1 |
+| The Final Delivery (original Route 06) | 55 | 8.2 | 2.1 |
 
 ## Persistence and assets
 
 Keep exact localStorage keys and data format unless a separately approved migration is implemented:
 
-- `coffee-delivery-v03`: `{unlocked: 0, best: []}`; zero-based route index, fractions 0–1. Preserve migration from `coffee-delivery-v1` and safe storage-error handling.
+- `coffee-delivery-v04`: `{unlocked: 0, best: []}` for the four-route campaign; zero-based route index, fractions 0–1. Preserve migration from `coffee-delivery-v03` using original slots `[0, 1, 4, 5]`, leave old saves untouched, and retain `coffee-delivery-v1` unlock migration and safe storage-error handling. See `docs/four-route-campaign.md`.
 - `coffee-motion-v03`: `gentle`, `minimal`, `still`; honor existing prefers-reduced-motion fallback.
 - `coffee-sound-v04`: existing on/off preference.
 
@@ -77,7 +75,7 @@ Keep existing artwork files and names, including `coffee.jpg`, `hand-empty.png`,
 ## Art and narrative direction
 
 - Rough painterly oil-brush visuals, warm earth tones and atmospheric Filipino settings. First-person passenger view, one hand holding an open takeaway cup. No glossy generic UI.
-- Preserve personalized route landmarks and six distinct environments: dusk neighborhood, blue-hour city, sunny province, foggy mountain, nighttime highway, nighttime campus.
+- Preserve personalized route landmarks and four playable environments: dusk neighborhood, blue-hour city, nighttime highway, nighttime campus. Retain the archived sunny province and foggy mountain artwork.
 - Menu: café at dusk, coffee and handwritten note; preserve the existing artwork and functional menu options.
 - Story: a student bringing coffee to a crush; lighthearted romantic comedy. The four successful ending grades retain their approved dialogue. No redesign or new character art without approval.
 

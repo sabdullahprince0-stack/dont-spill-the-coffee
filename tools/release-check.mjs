@@ -7,6 +7,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { makeGame, root, currentHTML } from './refactor-check.mjs';
+const routeCount = makeGame(false).context.CoffeeGame.routes.levels.length;
 
 const hash = b => createHash('sha256').update(b).digest('hex');
 const baselineArg = process.argv.indexOf('--baseline');
@@ -33,7 +34,7 @@ for (const score of [0,.399999999,.4,.599999999,.6,.799999999,.8,.949999999,.95,
     assert.equal(h.nodes.get('pt').textContent, old.nodes.get('pt').textContent);
     assert.equal(h.nodes.get('pd').textContent, old.nodes.get('pd').textContent);
     if (score >= .4) {
-        g.state.save = { unlocked: 5, best: Array(6).fill(score) };
+        g.state.save = { unlocked: routeCount - 1, best: Array(routeCount).fill(score) };
         old.sim.save = { unlocked: 5, best: Array(6).fill(score) };
         g.endings.showEnding(); old.showEnding();
         assert.equal(h.nodes.get('pt').textContent, old.nodes.get('pt').textContent, 'approved ending title');
@@ -43,9 +44,10 @@ for (const score of [0,.399999999,.4,.599999999,.6,.799999999,.8,.949999999,.95,
     g.main.start(2); g.state.save.best[2] = .99; g.state.amount = .2; g.endings.finish();
     assert.equal(g.state.save.best[2], .99, 'failed delivery preserves best');
 }
-for (const best of [[],[.9,.9,.9,.9,.9],[.9,.9,.9,.9,.9,NaN],[.9,.9,.9,.9,.9,1.01],[.4,.6,.8,.95,1,.400000000001]]) {
+for (const best of [[],[.9,.9,.9],[.9,.9,.9,NaN],[.9,.9,.9,1.01],[.4,.6,.8,.400000000001]]) {
     const h = makeGame(false), old = makeGame(true);
-    assert.equal(h.context.CoffeeGame.endings.campaignScore(best), old.campaignScore(best));
+    const valid = best.length === routeCount && best.every(v => Number.isFinite(v) && v >= .4 && v <= 1);
+    assert.equal(h.context.CoffeeGame.endings.campaignScore(best), valid ? Math.round(best.reduce((a,b) => a+b,0) / routeCount * 1e12) / 1e12 : null);
 }
 for (const options of [
     { storage: { 'coffee-delivery-v1': '{"unlocked":3}' } },
@@ -61,7 +63,7 @@ for (const options of [
     g.ui.showCafe();
     if (g.hasProgress()) {
         h.nodes.get('menuContinue').click();
-        if (g.endings.campaignScore() === null) assert.equal(s.level, Math.min(5, s.save.unlocked));
+        if (g.endings.campaignScore() === null) assert.equal(s.level, Math.min(routeCount - 1, s.save.unlocked));
         else assert.equal(h.nodes.get('menuTitle').textContent, 'Journey complete');
     }
 }
@@ -82,7 +84,7 @@ console.log('PASS: all grade/pass boundaries, four ending dialogues, precise cam
 
 const report = [], kinds = new Set(), turnDirections = new Set();
 let steps = 0, activeChecks = 0, previewSteps = 0, recoverySteps = 0, overlapSteps = 0, chains = 0;
-for (let level = 0; level < 6; level++) for (const seed of [123,731291]) {
+for (let level = 0; level < routeCount; level++) for (const seed of [123,731291]) {
     const h = makeGame(false, { seed }), control = makeGame(false, { seed });
     const g = h.context.CoffeeGame, b = control.context.CoffeeGame, s = g.state;
     g.main.start(level); b.main.start(level);
@@ -124,5 +126,5 @@ assert.equal(turnDirections.size, 2, 'both natural turn directions exercised');
 assert.ok(chains && previewSteps && recoverySteps && overlapSteps && activeChecks);
 const output = fs.mkdtempSync(path.join(os.tmpdir(), 'coffee-release-check-'));
 fs.writeFileSync(path.join(output, 'natural-events.json'), JSON.stringify({ report, steps, activeChecks, previewSteps, recoverySteps, overlapSteps, chains }, null, 2));
-console.log(`PASS: 12 natural full-route pairs, ${steps} identical steps; all four event types, both turns, ${chains} chains, overlap/recovery and ${activeChecks} beneficial active-guide evaluations; audio/guide RNG isolated.`);
+console.log(`PASS: ${routeCount * 2} natural full-route pairs, ${steps} identical steps; all four event types, both turns, ${chains} chains, overlap/recovery and ${activeChecks} beneficial active-guide evaluations; audio/guide RNG isolated.`);
 console.log('Natural event measurements:', path.join(output, 'natural-events.json'));

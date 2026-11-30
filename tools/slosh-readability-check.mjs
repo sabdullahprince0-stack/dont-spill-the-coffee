@@ -6,6 +6,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { createHash } from 'node:crypto';
 import { makeGame } from './refactor-check.mjs';
+const routeCount = makeGame(false).context.CoffeeGame.routes.levels.length;
 
 const index=process.argv.indexOf('--baseline');
 const previous=index>=0?fs.readFileSync(process.argv[index+1],'utf8'):null;
@@ -63,7 +64,7 @@ const snapshot=m=>JSON.stringify(m.s,(key,value)=>key==='cafeTrigger'||key==='mo
 console.log('PASS: all liquid directions, fixed plane origin, fill depth, connected body, opposite-wall exposure, high-rim spill contact, finite geometry and read-only drawing.');
 
 let steps=0,runs=0;
-for(let level=0;level<6;level++)for(const seed of [123,731291]){
+for(let level=0;level<routeCount;level++)for(const seed of [123,731291]){
   const a=model(seed,level,true),b=model(seed,level);
   assert.equal(a.g.render.cupPoint.toString(),b.g.render.cupPoint.toString(),'physical spill-origin projection unchanged');
   let i=0;

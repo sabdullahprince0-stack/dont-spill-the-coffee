@@ -1,4 +1,4 @@
-// Shared mutable state and the original V0.7 save migration.
+// Shared mutable state and non-destructive migration to the four-route campaign.
 (function (game) {
     'use strict';
     game.state = {
@@ -50,14 +50,50 @@
     };
     const sim = game.state;
     const { motionModes } = game.config;
-    try {
-        let old = JSON.parse(localStorage.getItem('coffee-delivery-v1'));
-        sim.save = JSON.parse(localStorage.getItem('coffee-delivery-v03')) || {
-            unlocked: old?.unlocked || 0,
-            best: []
+    const progressKey = 'coffee-delivery-v04';
+    const sources = game.config.campaignSources;
+    function readProgress(key) {
+        try {
+            const value = JSON.parse(localStorage.getItem(key));
+            return value && typeof value === 'object' && !Array.isArray(value) &&
+                (Number.isFinite(value.unlocked) || Array.isArray(value.best)) ? value : null;
+        }
+        catch {
+            return null;
+        }
+    }
+    function normalize(value, count) {
+        return {
+            unlocked: Number.isFinite(value.unlocked) ? game.config.clamp(Math.trunc(value.unlocked), 0, count - 1) : 0,
+            best: Array.isArray(value.best) ? Array.from(value.best.slice(0, count), v =>
+                Number.isFinite(v) && v >= 0 && v <= 1 ? v : null) : []
         };
     }
-    catch {
+    // Keep storage errors harmless, including browsers that restrict file:// storage.
+    game.persistProgress = function () {
+        try {
+            localStorage.setItem(progressKey, JSON.stringify(sim.save));
+        }
+        catch {
+        }
+    };
+    const current = readProgress(progressKey);
+    if (current) sim.save = normalize(current, sources.length);
+    else {
+        const previous = readProgress('coffee-delivery-v03');
+        const legacy = previous ? null : readProgress('coffee-delivery-v1');
+        if (previous || legacy) {
+            // v1 only carried unlocks into v03; its scores were not compatible.
+            const old = normalize(previous || { unlocked: legacy.unlocked }, 6);
+            // An unlocked removed route advances to the next retained route.
+            const next = sources.findIndex(source => source >= old.unlocked);
+            sim.save = {
+                unlocked: next < 0 ? sources.length - 1 : next,
+                best: sources.map(source => old.best[source] ?? null)
+            };
+            // The old keys remain untouched as a backup and for the six-route build.
+            game.persistProgress();
+        }
     }
     try {
         let m = localStorage.getItem('coffee-motion-v03');
@@ -77,12 +113,4 @@
         return sim.save.unlocked > 0 || sim.save.best.some(v => v != null);
     }
     game.hasProgress = hasProgress;
-    // Keep storage errors harmless, including browsers that restrict file:// storage.
-    game.persistProgress = function () {
-        try {
-            localStorage.setItem('coffee-delivery-v03', JSON.stringify(sim.save));
-        }
-        catch {
-        }
-    };
 })(window.CoffeeGame);
