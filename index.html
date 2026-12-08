@@ -29,6 +29,7 @@
           <button id="motion" title="Change scenery movement and camera shake">Motion: gentle</button>
           <button id="cupStyle" aria-pressed="true" title="Switch presentation only: Clean 3D or Retro 3D">Cup Style: Clean 3D</button>
           <button id="environmentLighting" aria-pressed="true" title="Toggle environmental lighting on the cabin and cup">Lighting: on</button>
+          <button id="minimapToggle" aria-pressed="true" aria-controls="minimap" title="Show or hide the journey map">Minimap: on</button>
           <button id="mute">Sound: on</button>
           <button id="physicsToggle" aria-controls="physicsMonitor" aria-expanded="false">Physics: off</button>
           <button id="sloshGuide" aria-pressed="true" title="Cycle Beginner, Standard and Immersive assistance. Independent of camera motion.">Assistance: beginner</button>
@@ -43,6 +44,17 @@
       </div>
       <div class="stage">
         <canvas id="c" width="900" height="506" aria-label="Coffee cup from the left passenger bench; opposite windows ahead and jeepney front to your left"></canvas>
+        <div id="minimapDesktop">
+          <aside id="minimap" aria-label="Journey map" hidden>
+            <canvas id="minimapCanvas" width="280" height="220" aria-hidden="true"></canvas>
+            <div class="minimap-info">
+              <p class="minimap-title">Journey map</p>
+              <p id="minimapRoute" class="minimap-route"></p>
+              <p class="minimap-progress"><span id="minimapDone">0% done</span><span id="minimapLeft">100% left</span></p>
+              <p class="minimap-key"><span class="minimap-jeep" aria-hidden="true">▣</span> Jeepney <span class="minimap-stop" aria-hidden="true">◇</span> Stop</p>
+            </div>
+          </aside>
+        </div>
         <div id="panel">
           <div class="sheet">
             <h2 id="pt"></h2>
@@ -64,6 +76,7 @@
         <button id="centerCup" title="Smoothly return the cup upright (Space)">Center cup</button>
         <span id="controlHelp" class="small">Hold WASD / arrows to adjust; release to hold the angle. Space / Center cup: upright. R retry · P pause · I monitor</span>
       </div>
+      <div id="minimapMobile"></div>
       <div id="routes"></div>
       <section id="physicsMonitor" hidden aria-label="Live physics monitor">
         <h2>Physics monitor · Units 1 &amp; 2</h2>
@@ -144,12 +157,15 @@
     <script src="js/perspective.js"></script>
     <script src="js/cup-controls.js"></script>
     <script src="js/driving-events.js"></script>
+    <script src="js/minimap-data.js"></script>
+    <script src="js/turn-programs.js"></script>
     <script src="js/physics.js"></script>
     <script src="js/counterbalance.js"></script>
     <script src="js/immersion.js"></script>
     <script src="js/lighting.js"></script>
     <script src="js/cup3d.js"></script>
     <script src="js/side-interior.js"></script>
+    <script src="js/minimap.js"></script>
     <script src="js/render.js"></script>
     <script src="js/cup3d-bridge.js"></script>
     <script src="js/endings.js"></script>

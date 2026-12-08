@@ -166,6 +166,10 @@
                     game.lighting.setEnabled(!game.lighting.enabled);
                     game.ui.cafeSettings();
                 }
+            ], [`Minimap: ${game.minimap.enabled ? 'on' : 'off'}`, () => {
+                    game.minimap.setEnabled(!game.minimap.enabled);
+                    game.ui.cafeSettings();
+                }
             ], ['Back', game.ui.closeCafeDialog]]);
     }
     function cycleAssistance() {

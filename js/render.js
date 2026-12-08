@@ -324,6 +324,7 @@
         x.lineTo(25 + 850 * progress, CH - 14);
         x.stroke();
         drawSloshGuide();
+        game.minimap.draw();
         $('route').textContent = `Route ${sim.level + 1}/${game.routes.levels.length} · ${game.routes.levels[sim.level][0]}`;
         $('coffee').textContent = `Coffee ${Math.round(sim.amount * 100)}%`;
         $('accel').textContent = `Lateral ${sim.ax.toFixed(1)} m/s² · Longitudinal ${sim.az.toFixed(1)} m/s²`;

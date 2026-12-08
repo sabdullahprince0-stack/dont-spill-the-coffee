@@ -27,6 +27,7 @@
         sim.next = 2;
         sim.drops = [];
         sim.lastSpill = 0;
+        game.turns.reset(sim);
         game.render.resetScenery();
         game.counterbalance.reset();
         sim.state = 'play';

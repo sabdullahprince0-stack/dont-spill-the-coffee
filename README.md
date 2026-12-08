@@ -8,9 +8,27 @@ A first-person physics-based arcade simulation with narrative elements, develope
 
 No npm packages, build tools or internet connection are required to play.
 
+**Thursday presentation build: select `feat/functional-minimap`.** This branch
+contains the complete game, including approved side-facing gameplay, persistent
+travel momentum, environmental lighting, repaired cabin framing, both cups,
+the functional minimap and map-driven turns/Highway lane changes.
+[Download this branch as a ZIP](https://github.com/sabdullahprince0-stack/dont-spill-the-coffee/archive/refs/heads/feat/functional-minimap.zip),
+extract the entire folder, then open its `index.html`. Alternatively:
+
+```bash
+git clone --branch feat/functional-minimap --single-branch https://github.com/sabdullahprince0-stack/dont-spill-the-coffee.git
+cd dont-spill-the-coffee
+```
+
+See [presentation checks, known limitations and safe recovery](docs/presentation-checkpoint.md).
+Optional integrity check (Node required only for development checks):
+`node tools/gameplay-checkpoint-check.mjs docs/presentation-manifest.json`.
+The map and turning implementation is ready for group playtesting; publication
+does not claim a new human playtest approval. `main` remains the older stable game.
+
 The manually approved Side-facing gameplay checkpoint and safe recovery steps
 are recorded in [stable gameplay checkpoint](docs/stable-gameplay-checkpoint.md).
-From that checkpoint, verify its exact runtime/assets with
+When checking out that historical checkpoint, verify its exact runtime/assets with
 `node tools/gameplay-checkpoint-check.mjs`.
 
 Environmental Lighting (On by default) illuminates the cabin
@@ -19,13 +37,8 @@ travel, uses reduced contrast in Minimal and static route ambience in Still.
 See [visual comparisons, validation and recovery](docs/dynamic-environmental-lighting.md).
 Lighting and the repaired cabin frame have received manual visual approval.
 See the [stable lighting checkpoint and recovery instructions](docs/stable-lighting-checkpoint.md).
-Verify this approved runtime with
+When checking out the historical lighting checkpoint, verify it with
 `node tools/gameplay-checkpoint-check.mjs docs/stable-lighting-manifest.json`.
-
-```bash
-git clone https://github.com/sabdullahprince0-stack/dont-spill-the-coffee.git
-cd dont-spill-the-coffee
-```
 
 Open `index.html` in Chrome or Edge, or open the folder in VS Code and use Live Server. Keep the `assets/`, `css/` and `js/` folders alongside the HTML. Direct `file://` opening works without a server or internet connection.
 
@@ -78,7 +91,12 @@ Beginner assistance shows a solid current ghost and an immediately visible dashe
 
 Standard keeps preparation angles and compact alignment feedback without ghost cups. Immersive hides counterbalance indicators. Assistance stays independent of motion, controls, audio and cup style; it never moves the cup. `coffee-assistance-v01` and legacy opt-out compatibility are unchanged. Preparation uses the full already-revealed warning window, with no confirmation delay. Warning intervals remain about 0.24–0.72 s; event selection is now speed-aware. Rejected brake candidates are replaced before publication, so their warnings and ghost targets never appear. Closely spaced warnings share one combined preparation pose; unrevealed events are not guessed. See [earlier latency measurements](docs/predictive-guidance-clean-cup.md) and [current scheduler validation](docs/speed-aware-driving.md).
 
-Turns run alongside driving events, with radius and frequency configured per route. The Final Delivery retains the original campus route's tight turns and event timing. The monitor shows both slosh angles, both accelerations, effective turning radius and signed yaw rate. See [the turning model and validation notes](docs/lateral-turning-review.md).
+Turns run alongside driving events. The current shared map program schedules
+road bends and roundabouts; Highway uses paired lane changes on its straight
+road. Physical-radius calibration is retained. The monitor shows both slosh
+angles, both accelerations, effective turning radius and signed yaw rate.
+See [current turning model and validation](docs/map-driven-turning.md);
+[earlier random-turn model](docs/lateral-turning-review.md) is historical.
 
 Exterior scenery follows the simulated jeepney velocity at the fixed 120 Hz timestep, so full throttle speeds up the scenery and braking slows it down. Gentle and Minimal retain their existing scrolling scales; Still stops scenery movement. Potholes produce a small, damped exterior movement using the existing vertical acceleration, separately from the interior's camera shake. This presentation state lives in the renderer and never feeds back into gameplay. The renderer stops scrolling at zero velocity; normal gameplay keeps its existing minimum speed of 3 m/s.
 
@@ -236,6 +254,12 @@ git push -u origin feature/your-task
 Open a pull request on GitHub targeting `main`. Explain your changes, the physics involved (if applicable), and your test results. Ask a teammate to review before merging. Do not force-push or overwrite someone else's work. Collaborators should agree on module ownership and avoid editing the same code simultaneously. For a public repository, cloning and pulling do not require an invitation; pushing requires appropriate access.
 
 ## Roadmap
+
+The root game includes a functional journey minimap on the feature branch, with
+a desktop inset, separate mobile strip and an On/Off setting. See
+[minimap behavior, route continuity and playtest checks](docs/functional-minimap.md).
+Map-driven turns and the Highway lane-change exception are now implemented for
+manual playtesting; see [maneuvers, measurements and recovery](docs/map-driven-turning.md).
 
 - [x] Four-route campaign, preserving the approved physics and difficulty of retained routes
 - [x] Painterly graphics, route lighting, HUD and reduced motion

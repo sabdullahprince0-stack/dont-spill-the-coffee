@@ -171,7 +171,7 @@
     }
     function syncPreparation() {
         if (!enabled() || sim.state !== 'play') return;
-        const scheduled = [sim.event, sim.turn, sim.bumpEvent].filter(Boolean);
+        const scheduled = [sim.event, ...game.turns.warnings(sim), sim.bumpEvent].filter(Boolean);
         if (handoff && sim.t-handoff.start >= .20) handoff = null;
         if (warningStart && !scheduled.some(e => e.start===warningStart && e.start>sim.t)) {
             // At onset crossfade the old preparation outline out; the solid
@@ -195,18 +195,21 @@
             group.push(event);groupEnd=Math.max(groupEnd,event.start+event.dur);
         }
         const phaseStart=group[group.length-1].start;
-        const id = JSON.stringify({start:phaseStart,event:sim.event,turn:sim.turn,bump:sim.bumpEvent});
+        const id = JSON.stringify({start:phaseStart,event:sim.event,turn:group.filter(e=>e.turnPhase).map(e=>e.id),bump:sim.bumpEvent});
         if (id !== warningId) {
             warningId=id;warningStart=phaseStart;
             // A consistent early-force reference, on the real 120 Hz grid.
             // Integrate every known overlapping event/turn; liquid never enters
             // this preparation target. Cache until its schedule changes.
-            const future={...sim},end=Math.min(warningStart+.25,game.routes.levels[sim.level][1]-.001);
+            const phase=group.find(e=>e.turnPhase);
+            const reference=phase?Math.max(phaseStart,Math.min(phaseStart+.25,phase.sampleAt)):phaseStart+.25;
+            const future={...sim},end=Math.min(reference,game.routes.levels[sim.level][1]-.001);
             const steps=Math.max(1,Math.ceil((end-sim.t)*120-1e-9));
             for(let i=0;i<steps;i++)advanceDriving(future,1/120);
             previewTarget=equilibrium(future);
             const travel=Math.hypot(previewTarget.x-sim.tiltX,previewTarget.z-sim.tiltZ)/game.cupControls.rate;
             forecast={sampleAt:future.t,start:warningStart,firstStart:waiting[0].start,shownAt:sim.t,lead:warningStart-sim.t,
+                turnPhaseIds:group.filter(e=>e.turnPhase).map(e=>e.id),
                 combined:Math.abs(previewTarget.x)>.015&&Math.abs(previewTarget.z)>.015,
                 travelSeconds:travel,reactionSeconds:.25,requiredSeconds:travel+.25};
         }
