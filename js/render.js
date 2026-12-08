@@ -253,7 +253,7 @@
         x.translate(-CW / 2, -CH / 2);
         let interior = game.routes.imageFor('interior');
         if (game.assets.ready(interior)) {
-            game.sideInterior.draw(x,interior);
+            game.lighting.drawCabin(x,interior);
         }
         x.restore();
         drawDrops(true);

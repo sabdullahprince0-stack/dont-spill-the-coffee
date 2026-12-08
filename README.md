@@ -10,7 +10,17 @@ No npm packages, build tools or internet connection are required to play.
 
 The manually approved Side-facing gameplay checkpoint and safe recovery steps
 are recorded in [stable gameplay checkpoint](docs/stable-gameplay-checkpoint.md).
-Verify its exact runtime/assets with `node tools/gameplay-checkpoint-check.mjs`.
+From that checkpoint, verify its exact runtime/assets with
+`node tools/gameplay-checkpoint-check.mjs`.
+
+Environmental Lighting (On by default) illuminates the cabin
+and both cups. Toggle it in the header or Settings. Lighting follows scenery
+travel, uses reduced contrast in Minimal and static route ambience in Still.
+See [visual comparisons, validation and recovery](docs/dynamic-environmental-lighting.md).
+Lighting and the repaired cabin frame have received manual visual approval.
+See the [stable lighting checkpoint and recovery instructions](docs/stable-lighting-checkpoint.md).
+Verify this approved runtime with
+`node tools/gameplay-checkpoint-check.mjs docs/stable-lighting-manifest.json`.
 
 ```bash
 git clone https://github.com/sabdullahprince0-stack/dont-spill-the-coffee.git
@@ -149,6 +159,7 @@ The game extends the V0.7 baseline using plain HTML, CSS and ordered classic scr
 | `js/cup-controls.js` | Approved angle-retention orientation integration and smooth upright return |
 | `js/counterbalance.js` | Read-only forecasts, momentum-aware target angles, balance feedback and assistance preferences |
 | `js/immersion.js` | Bounded passenger camera response, separate from simulation state |
+| `js/lighting.js` | Route ambient profiles, distance-driven material light/shade, cup shading and lighting preference |
 | `js/perspective.js` | Fixed left-bench passenger coordinates and accessible input descriptions |
 | `js/cup3d.js` | Shared Retro/Clean model factory, identical liquid solver, style materials, WebGL and software rendering |
 | `js/cup3d-bridge.js` | Presentation-only style toggle/cache, shared cup/ghost projection, read-only state mapping, spills and renderer-failure status |
@@ -163,13 +174,16 @@ Route-specific image creation stays with its route mapping. Droplet spawn positi
 Optional development checks (Node 24 and Git; neither is needed to play):
 
 ```bash
-node tools/persistent-speed-check.mjs
-node tools/persistent-speed-review.mjs
+node tools/lighting-check.mjs
+node tools/cabin-frame-check.mjs
+node tools/cabin-frame-review.mjs
 node tools/release-check.mjs
 node tools/immersive-audio-review.mjs
 ```
 
-These are the current persistent-travel and speed-aware-driving regression commands. The
+These are the lighting branch's current regression commands. The approved
+persistent-travel checks and exact gameplay-manifest checker remain available
+at the stable gameplay checkpoint. The
 remaining tools below document earlier feature boundaries and may expect retired
 Forward/Retro defaults or older renderer/audio hashes; run them against their
 recorded checkpoints when reproducing historical results.

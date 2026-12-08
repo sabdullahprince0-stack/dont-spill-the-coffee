@@ -40,7 +40,7 @@
             triangle(c,image,[s[0],s[2],s[3]],[t[0],t[2],t[3]]);
         }
     }
-    function draw(c, image) {
+    function layerFor(image) {
         if (!game.assets.ready(image)) return;
         let layer=cache.get(image);
         if (!layer) {
@@ -50,9 +50,34 @@
             p.drawImage(image,0,0,image.naturalWidth,image.naturalHeight*162/506,0,0,900,74);
             panel(p,image,wall,74,263);
             panel(p,image,bench,337,169);
+            // The 162-high roof crop includes the forward view's sloping window
+            // holes. Back ONLY its 74px ceiling band with opaque ceiling paint
+            // at the original logical scale, after building the approved frame.
+            // Destination-over leaves existing opaque paint and windows below
+            // y=74 intact; it never resamples/replaces the wall or bench.
+            p.globalCompositeOperation='destination-over';
+            p.drawImage(image,0,0,image.naturalWidth,image.naturalHeight*74/506,0,0,900,74);
+            p.globalCompositeOperation='source-over';
             cache.set(image,layer);
         }
+        return layer;
+    }
+    function drawLayer(c, layer) {
+        // Existing camera overscan is smaller than the combined vertical sway
+        // and corner rotation. Bleed real roof paint above the cached canvas,
+        // without zooming/cropping the windows or changing the cabin motion.
+        // Lit and unlit callers use the same pixels; no flat-colored edge bar.
+        // Mirror the top paint with 12px of bleed and a 2px interior overlap.
+        // Overlap prevents a fractional-alpha hairline when the two image
+        // edges rotate across pixels; the normal cabin paints over it.
+        c.save();c.translate(0,2);c.scale(1,-1);
+        c.drawImage(layer,0,0,900,14,0,0,900,14);
+        c.restore();
         c.drawImage(layer,0,0,900,506);
     }
-    game.sideInterior = { draw };
+    function draw(c, image) {
+        const layer = layerFor(image);
+        if (layer) drawLayer(c,layer);
+    }
+    game.sideInterior = { draw, layerFor, drawLayer };
 })(window.CoffeeGame);

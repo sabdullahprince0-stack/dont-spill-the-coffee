@@ -162,6 +162,10 @@
                     game.cup3dBridge.toggleStyle();
                     game.ui.cafeSettings();
                 }
+            ], [`Environmental Lighting: ${game.lighting.enabled ? 'on' : 'off'}`, () => {
+                    game.lighting.setEnabled(!game.lighting.enabled);
+                    game.ui.cafeSettings();
+                }
             ], ['Back', game.ui.closeCafeDialog]]);
     }
     function cycleAssistance() {

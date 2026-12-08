@@ -128,6 +128,13 @@
                     const radius = Math.hypot(p[0],p[2]) || 1;
                     color = shade([p[0]/radius,.12,p[2]/radius],.96);
                 }
+                if (frame.lighting) {
+                    const radius = Math.hypot(p[0],p[2]) || 1;
+                    const normal = material === 3 ? [-Math.tan(frame.sloshX), 1, -Math.tan(frame.sloshZ)] :
+                        material === 0 && p[1] > YT ? [0, 1, 0] :
+                        [p[0]/radius * (material === 2 ? -1 : 1), .12, p[2]/radius * (material === 2 ? -1 : 1)];
+                    color = game.lighting.cupColor(color, c, rotate(normal, frame.roll, frame.pitch), material, frame.lighting);
+                }
                 data.push(clean ? c[0]/pixelScale : Math.round(c[0]/pixelScale),
                     clean ? c[1]/pixelScale : Math.round(c[1]/pixelScale),c[2],...color,uv[0],uv[1],material);
             }
@@ -258,7 +265,7 @@
                 draw(frame) {
                     if (lost) { softwareRenderer();lost=false;last=''; }
                     if(backend==='unavailable')return null;
-                    const key=[frame.roll,frame.pitch,frame.sloshX,frame.sloshZ,frame.amount,frame.bump,frame.fill0,frame.danger,frame.spilling].join(',');
+                    const key=[frame.roll,frame.pitch,frame.sloshX,frame.sloshZ,frame.amount,frame.bump,frame.fill0,frame.danger,frame.spilling,frame.lighting?.key].join(',');
                     if(key!==last){vertices=mesh(frame,pixelScale);last=key;
                         if(backend==='webgl'){gl.viewport(0,0,WIDTH,HEIGHT);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.bufferData(gl.ARRAY_BUFFER,vertices,gl.DYNAMIC_DRAW);gl.drawArrays(gl.TRIANGLES,0,vertices.length/9);}
                         else raster(vertices);

@@ -6,7 +6,8 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../', import.meta.url));
-const manifest = JSON.parse(fs.readFileSync(path.join(root, 'docs/stable-gameplay-manifest.json')));
+const manifestFile = process.argv[2] || 'docs/stable-gameplay-manifest.json';
+const manifest = JSON.parse(fs.readFileSync(path.join(root, manifestFile)));
 for (const [file, expected] of Object.entries(manifest.files)) {
     const bytes = fs.readFileSync(path.join(root, file));
     const input = expected.encoding === 'text-lf' ? Buffer.from(bytes.toString('utf8').replaceAll('\r\n', '\n')) : bytes;

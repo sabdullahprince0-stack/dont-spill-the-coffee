@@ -34,7 +34,7 @@
         const splash=Math.abs(sim.ay)*3.2+Math.hypot(sim.sloshVX,sim.sloshVZ)*4;
         const clearance=game.physics.rimCapacity(sx,sz,splash)-game.config.H*game.config.fill0*sim.amount;
         return { roll: tilt.x, pitch: tilt.z, sloshX: slosh.x, sloshZ: slosh.z,
-            amount: sim.amount, fill0: game.config.fill0,
+            amount: sim.amount, fill0: game.config.fill0, lighting: game.lighting.sample(),
             clearance, danger:Math.max(0,Math.min(1,1-clearance/16)),
             spilling:sim.lastSpill>0&&sim.t-sim.lastSpill<.16&&sim.drops.length>0,
             bump: Math.sin(sim.t * 23) * sim.ay * [1,.55,0][sim.motion] };
