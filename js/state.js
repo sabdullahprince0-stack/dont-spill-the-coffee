@@ -40,6 +40,7 @@
         scroll: 0,
         visualSpeed: 0,
         chain: null,
+        brakeRecoveryUntil: 0,
         hold: 0,
         lastDirX: 0,
         lastDirZ: 0,

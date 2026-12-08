@@ -102,7 +102,11 @@ console.log('PASS: four-way keys, aliases, simultaneous pointers, blur/pause/res
 
 function core(s){return JSON.stringify(Object.fromEntries(Object.entries(s).filter(([k])=>!['cafeTrigger','monitorClock','motion','scroll','drops'].includes(k))));}
 const balance=[];
-function correction(s,i){
+function correction(s,i,g){
+  if(g.cupControls?.mode==='retention'){
+    const target=g.counterbalance.angleTarget(),x=Math.abs(target.x-s.tiltX)>.009?Math.sign(target.x-s.tiltX):0,z=Math.abs(target.z-s.tiltZ)>.009?Math.sign(target.z-s.tiltZ):0;
+    return {left:x<0,right:x>0,forward:z>0,backward:z<0};
+  }
   const gy=Math.max(2,9.81+s.ay),targetX=Math.atan2(s.ax*1.22,gy),targetZ=Math.atan2(s.az*1.22,gy);
   const x=i%48<18&&Math.abs(targetX-s.tiltX)>.09?Math.sign(targetX-s.tiltX):0;
   const z=i%48<18&&Math.abs(targetZ-s.tiltZ)>.09?Math.sign(targetZ-s.tiltZ):0;
@@ -113,7 +117,7 @@ for(let level=0;level<routeCount;level++)for(const seed of [123,731291])for(cons
   const turnStarts=new Set();
   let i=0;
   while(a.s.state==='play'){
-    const keys=policy==='neutral'?{}:correction(a.s,i);
+    const keys=policy==='neutral'?{}:correction(a.s,i,a.g);
     for(const m of [a,b,still]){m.s.keys={...keys};advance(m,1);}
     assert.equal(core(a.s),core(b.s),'deterministic state');assert.equal(core(a.s),core(still.s),'motion settings do not affect physical state');
     assert.equal(JSON.stringify(a.s.drops),JSON.stringify(b.s.drops),'deterministic particle trajectories');

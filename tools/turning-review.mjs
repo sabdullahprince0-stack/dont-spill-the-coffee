@@ -133,6 +133,7 @@ try{
   assert.equal(await c.evaluate(`document.getElementById('physicsToggle').getAttribute('aria-expanded')`),'false');
   await press('i');assert.equal(await c.evaluate(`document.getElementById('physicsToggle').getAttribute('aria-expanded')`),'true');await press('i');
   await c.evaluate(`document.getElementById('sloshGuide').focus()`);await press('Enter');
+  assert.equal(await c.evaluate(`CoffeeGame.counterbalance.mode`),'standard','keyboard assistance cycle');await press('Enter');
   assert.equal(await c.evaluate(`CoffeeGame.counterbalance.enabled`),false,'keyboard guide toggle');
   assert.equal(await c.evaluate(`document.getElementById('sloshGuide').getAttribute('aria-pressed')`),'false');
   await press('Enter');assert.equal(await c.evaluate(`CoffeeGame.counterbalance.enabled`),true);
@@ -191,6 +192,7 @@ try{
   // the delivered manual demo defaults to 1100 ms so both phases are easy to try.
   await c.evaluate(`document.getElementById('review-notice').value='.15'`);
   assert.ok(await c.evaluate(`CoffeeGame.render.sloshGuide&&document.getElementById('sloshGuide').getAttribute('aria-pressed')==='true'`));
+  await click('#sloshGuide');assert.equal(await c.evaluate(`CoffeeGame.counterbalance.mode`),'standard');
   await click('#sloshGuide');assert.ok(await c.evaluate(`!CoffeeGame.render.sloshGuide&&document.getElementById('sloshGuide').getAttribute('aria-pressed')==='false'`));
   await click('#sloshGuide');assert.ok(await c.evaluate(`CoffeeGame.render.sloshGuide`));
   for(const [type,x,z] of [['throttle',0,-1],['brake',0,1],['left',1,0],['right',-1,0],['throttle-left',1,-1],['brake-right',-1,1]]){
@@ -211,6 +213,8 @@ try{
       await capture('slosh-'+name+'-before',true);
       await c.evaluate(`CoffeeGame.render=currentSloshRenderer;CoffeeGame.render.draw()`);
     }
+    // These pixel-mask assertions specifically protect the retained 2D fallback.
+    await c.evaluate(`CoffeeGame.cup3dBridge?.setMode('2d')`);
     const maskText=fs.readFileSync(path.join(root,'js/render.js'),'utf8').match(/const cavity = (\[.*\]);/)[1];
     const mask=JSON.parse(maskText.replace(/([\[,])\s*\./g,(_,prefix)=>prefix+'0.'));
     const polygon=await c.evaluate(`${JSON.stringify(mask)}.map(p=>CoffeeGame.render.cupPoint(...p))`);
@@ -224,6 +228,7 @@ try{
     if(outside){fs.writeFileSync(path.join(output,'clip-empty.png'),Buffer.from(empty.png,'base64'));fs.writeFileSync(path.join(output,'clip-painted.png'),Buffer.from(painted.png,'base64'));fs.writeFileSync(path.join(output,'clip-debug.json'),JSON.stringify({name,polygon:screenPolygon,width:painted.width,height:painted.height,leaked},null,2));console.log('Clipping evidence:',output);}
     assert.ok(changed>100,'liquid visibly changes the opening');assert.equal(outside,0,'liquid/highlights/ripples remain inside cup mask');
     await c.evaluate(`CoffeeGame.render.draw=savedFullDraw;CoffeeGame.render.draw()`);
+    await c.evaluate(`CoffeeGame.cup3dBridge?.setMode('3d')`);
     assert.ok(await c.evaluate(`JSON.stringify(CoffeeGame.state,(key,value)=>key==='monitorClock'?undefined:value)===frozenLiquidState`),'drawing never changes simulation state');
     observations.liquidCaptures.push({name,...s,changedOpeningPixels:changed,pixelsOutsideMask:outside,after:'slosh-'+name+'-after.png',before:previousRenderer?'slosh-'+name+'-before.png':null});
   }

@@ -14,7 +14,7 @@ body {
   place-items:center
 }
 main {
-  width:min(1200px,100vw,calc((100dvh - 180px)*1.779));
+  width:min(1200px,100vw,calc((100dvh - 240px)*1.779));
   padding:8px 0
 }
 header {
@@ -277,7 +277,8 @@ canvas {
   font-size:12px
 }
 #cafe .sheet p {
-  white-space:pre-line
+  white-space:pre-line;
+  overflow-wrap:anywhere
 }
 #cafe .sheet button {
   touch-action:manipulation
@@ -381,4 +382,31 @@ body:has(#game:not([hidden]) #physicsMonitor:not([hidden])) {
 }
 .controls .small {
   text-align: center;
+}
+.balance-feedback {
+  margin:6px 12px 0;
+  font:12px/1.4 Georgia,serif;
+  text-align:center;
+  min-height:3em;
+  color:#ead780;
+  overflow-wrap:anywhere
+}
+.balance-feedback[hidden] { display:block!important; visibility:hidden }
+#cupViewStatus { margin:0 12px; font-size:12px }
+#cupStyle { border:0; padding:5px; font-size:12px; white-space:nowrap }
+.predictive-warning {
+  margin:0 12px 4px;
+  min-height:3.5em;
+  padding:3px 6px;
+  border:1px dashed #aab2c6;
+  color:#cbd1df;
+  font:12px/1.3 Georgia,serif;
+  text-align:center
+}
+.predictive-warning[hidden] { display:block!important; visibility:hidden }
+#controlHelp { max-width:340px; line-height:1.35 }
+#centerCup { padding:8px; flex-shrink:0 }
+@media(max-width:430px) {
+  .controls { flex-wrap:wrap }
+  #controlHelp { flex-basis:100%; max-width:none }
 }

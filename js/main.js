@@ -23,6 +23,7 @@
         sim.chain = null;
         sim.event = null;
         sim.bumpEvent = null;
+        game.drivingEvents.reset(sim);
         sim.next = 2;
         sim.drops = [];
         sim.lastSpill = 0;

@@ -9,6 +9,7 @@
         w: 'forward', arrowup: 'forward', s: 'backward', arrowdown: 'backward' };
     function clearInputs() {
         heldKeys.clear(); pointers.clear(); sim.keys = {};
+        delete sim.centering;
     }
     function syncInput(direction) {
         sim.keys[direction] = [...heldKeys].some(key => inputBindings[key] === direction) || [...pointers.values()].includes(direction);
@@ -135,11 +136,12 @@
         $('menuStart').blur();
     }
     function updateGuide() {
-        $('sloshGuide').textContent = 'Counterbalance guide: ' + (game.counterbalance.enabled ? 'on' : 'off');
+        $('sloshGuide').textContent = 'Assistance: ' + game.counterbalance.mode;
+        $('sloshGuide').setAttribute('aria-label', 'Assistance: ' + game.counterbalance.mode + '. Change assistance mode');
         $('sloshGuide').setAttribute('aria-pressed', String(game.counterbalance.enabled));
     }
     function cafeSettings() {
-        game.ui.cafePanel('Settings', 'Choose the motion level that feels comfortable. These settings do not change the coffee physics.', [[`Motion: ${motionModes[sim.motion]}`, () => {
+        game.ui.cafePanel('Settings', 'Cup Style changes appearance only. Assistance is independent of camera motion. Beginner: a solid current ghost, a dashed preparation ghost at incoming warnings, and alignment feedback. Standard: preparation angles and compact feedback. Immersive: no balance indicators. Prepare for the dashed cup, but keep matching the solid cup until the force begins. Dot = your angle; diamond = current target. Colors also use text and shapes. Assistance never moves the cup for you.', [[`Motion: ${motionModes[sim.motion]}`, () => {
                     sim.motion = (sim.motion + 1) % motionModes.length;
                     game.ui.updateMotion();
                     game.ui.cafeSettings();
@@ -151,12 +153,21 @@
                         game.audio.unlock();
                     game.ui.cafeSettings();
                 }
-            ], [`Counterbalance guide: ${game.counterbalance.enabled ? 'on' : 'off'}`, () => {
-                    game.counterbalance.setEnabled(!game.counterbalance.enabled);
+            ], [`Assistance: ${game.counterbalance.mode}`, () => {
+                    cycleAssistance();
                     updateGuide();
                     game.ui.cafeSettings();
                 }
+            ], [`Cup Style: ${game.cup3dBridge.style==='retro'?'Retro 3D':'Clean 3D'}`, () => {
+                    game.cup3dBridge.toggleStyle();
+                    game.ui.cafeSettings();
+                }
             ], ['Back', game.ui.closeCafeDialog]]);
+    }
+    function cycleAssistance() {
+        const guide = game.counterbalance;
+        guide.setMode(guide.modes[(guide.modes.indexOf(guide.mode) + 1) % guide.modes.length]);
+        updateGuide();
     }
     function cafeReturn() {
         if (sim.state === 'end') {
@@ -171,9 +182,10 @@
             ]]);
     }
     function bindControls() {
+        game.perspective.updateUI();
+        $('centerCup').onclick = game.cupControls.center;
         $('sloshGuide').onclick = () => {
-            game.render.sloshGuide = !game.render.sloshGuide;
-            updateGuide();
+            cycleAssistance();
         };
         updateGuide();
         $('physicsToggle').onclick = game.ui.togglePhysics;
@@ -187,6 +199,7 @@
             if (['a', 'd', 'w', 's', 'arrowleft', 'arrowright', 'arrowup', 'arrowdown', ' '].includes(k))
                 e.preventDefault();
             if (inputBindings[k]) { heldKeys.add(k); syncInput(inputBindings[k]); }
+            if (!e.repeat && k === ' ') game.cupControls.center();
             if (!e.repeat && k === 'r' && sim.state !== 'menu')
                 game.main.start(sim.level);
             if (!e.repeat && k === 'p')
@@ -226,7 +239,9 @@
             if (!sim.muted)
                 game.audio.unlock();
         };
-        $('menuStart').onclick = () => game.ui.cafePanel('One coffee. One crush.', 'Get the coffee to campus with at least 40% remaining. Use WASD or arrow keys to lean the cup in four directions. Lean toward acceleration or a turn; use brief corrections. Four routes await.\nStarting at Route 1 does not erase your records.', [['Begin journey', () => game.main.start(0)], ['Back', game.ui.closeCafeDialog]]);
+        $('menuStart').onclick = () => game.ui.cafePanel('One coffee. One crush.', 'Get the coffee to campus with at least 40% remaining. ' +
+            'Hold WASD or arrows to adjust the cup; release to keep its angle. Opposite inputs correct it. Space or Center cup smoothly returns upright.' +
+            ' The front is to your left: use A/D for throttle/braking and W/S for turns. Four routes await.\nStarting at Route 1 does not erase your records.', [['Begin journey', () => game.main.start(0)], ['Back', game.ui.closeCafeDialog]]);
         $('menuContinue').onclick = () => {
             if (game.endings.campaignScore() === null) {
                 game.main.start(clamp(sim.save.unlocked, 0, game.routes.levels.length - 1));
@@ -239,7 +254,7 @@
                 ], ['Continue journey', () => game.main.start(game.routes.levels.length - 1)], ['Back', game.ui.closeCafeDialog]]);
         };
         $('menuSettings').onclick = game.ui.cafeSettings;
-        $('menuCredits').onclick = () => game.ui.cafePanel('Credits', "Don't Spill the Coffee!\nConcept, art direction and playtesting: game creator\nIllustrations and programming assistance: ChatGPT\nTypography: Hogfish DEMO (license pending)\nMade for the love of coffee, physics and the Filipino commute.", [['Back', game.ui.closeCafeDialog]]);
+        $('menuCredits').onclick = () => game.ui.cafePanel('Credits', "Don't Spill the Coffee!\nConcept, art direction and playtesting: game creator\nIllustrations and programming assistance: ChatGPT\nTypography: Hogfish DEMO (license pending)\nJeepney ambience: 250802_084244_PH_Jeepney_sounds by kevp888 (Kevin Luce), Freesound.\nhttps://freesound.org/people/kevp888/sounds/832290/\nCC BY 4.0: https://creativecommons.org/licenses/by/4.0/\nChanges: excerpts, resampling, filtering, gain adjustment, circular crossfades and Ogg encoding. No endorsement implied.\nMade for the love of coffee, physics and the Filipino commute.", [['Back', game.ui.closeCafeDialog]]);
         $('menuBack').onclick = () => {
             if (sim.state === 'play')
                 game.ui.pause();

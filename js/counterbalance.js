@@ -1,4 +1,4 @@
-// Read-only coaching: forecast known road forces and compare brief cup taps.
+// Read-only coaching: forecast scheduled forces, useful inputs and target angles.
 (function (game) {
     'use strict';
     const sim = game.state;
@@ -7,15 +7,31 @@
     for (const z of [-1, 0, 1]) for (const x of [-1, 0, 1]) {
         if (x || z) directions.push({ x, z, keys: (z > 0 ? 'W' : z < 0 ? 'S' : '') + (x > 0 ? 'D' : x < 0 ? 'A' : '') });
     }
-    let enabled = true;
-    try { enabled = localStorage.getItem('coffee-counterbalance-v01') !== 'off'; } catch {}
-    let clock = 0, pending = '', pendingTime = 0, recommendation = '', active = false;
-    let preview = '', previewPending = '', previewTime = 0;
+    const modes = ['beginner', 'standard', 'immersive'];
+    let mode = 'beginner', lastMode = 'beginner';
+    try {
+        const saved = localStorage.getItem('coffee-assistance-v01');
+        mode = modes.includes(saved) ? saved : localStorage.getItem('coffee-counterbalance-v01') === 'off' ? 'immersive' : 'beginner';
+        if (mode !== 'immersive') lastMode = mode;
+    } catch {}
+    const enabled = () => mode !== 'immersive';
+    const target = { x: 0, z: 0 }, rawTarget = { x: 0, z: 0 };
+    let previewTarget = { x: 0, z: 0 }, opacity = 0;
+    // Presentation tolerances, in radians. Never used by the physical model.
+    const settings = Object.freeze({ momentumLimit: .020, momentumTime: .25,
+        smoothTime: .075, deadEnter: .014, deadExit: .006,
+        tolerance: .105, combinedTolerance: .14, exitTolerance: .14, exitCombined: .18 });
+    const momentum = { x: 0, z: 0 };
+    let recommendation = '', tracking = false, aligned = true;
+    let directionX = 0, directionZ = 0, balance;
+    let preview = '', forecast = null, handoff = null;
+    let warningId = '', warningKeys = '', warningStart = 0;
 
     // Mirror only the already scheduled force envelopes in physics.step(). Never
     // call newEvent/newTurn or sample their random streams to invent future events.
     function advanceDriving(p, dt) {
         p.t += dt;
+        if (game.physics.updateVehicle) { game.physics.updateVehicle(p, dt); return; }
         let target = 0;
         p.ay = 0;
         const e = p.event;
@@ -42,8 +58,8 @@
         }
         p.ax = p.speed * p.speed * curvature;
     }
-    // A 150 ms tap then release, normally over 450 ms. All writes are to local
-    // copies. The static-force option is retained for isolated angular checks.
+    // A 150 ms adjustment then release/hold, normally over 450 ms. This remains
+    // a diagnostic forecast; the visible current target follows equilibrium.
     function predict(source, direction, { scheduled = true, steps = 54 } = {}) {
         const p = { ...source };
         const q = [source.sloshX, source.sloshZ], v = [source.sloshVX, source.sloshVZ];
@@ -53,14 +69,11 @@
         for (let step = 0; step < steps; step++) {
             if (scheduled) advanceDriving(p, dt);
             const dx = step < 18 ? direction.x : 0, dz = step < 18 ? direction.z : 0;
-            if (dx !== lastX || dz !== lastZ) hold = 0;
-            lastX = dx; lastZ = dz;
-            hold = dx || dz ? hold + dt : 0;
-            const lean = .73 + .32 * clamp((hold - .42) / .50, 0, 1);
-            const length = Math.hypot(dx, dz) || 1;
+            game.cupControls.advance(p, dt, { x: dx, z: dz });
+            hold = p.hold; lastX = p.lastDirX; lastZ = p.lastDirZ;
             for (let axis = 0; axis < 2; axis++) {
-                tv[axis] += (19 * ((axis ? dz : dx) / length * lean - tilt[axis]) - 7.5 * tv[axis]) * dt;
-                tilt[axis] += tv[axis] * dt;
+                tilt[axis] = p[axis ? 'tiltZ' : 'tiltX'];
+                tv[axis] = p[axis ? 'tiltVZ' : 'tiltVX'];
                 const acceleration = axis ? p.az : p.ax;
                 const equilibrium = clamp(tilt[axis] + Math.atan2(-acceleration * 1.22, Math.max(2, G + p.ay)), -1.15, 1.15);
                 v[axis] += (28 * (equilibrium - q[axis]) - 3.2 * v[axis] + 1.1 * tv[axis]) * dt;
@@ -88,7 +101,7 @@
         return { cost, q, v, tilt, tv, loss: source.amount - p.amount, state: p };
     }
     function evaluate(source = sim, forecastOptions) {
-        const options = directions.map(direction => {
+        const options = viewDirections().map(direction => {
             const result = predict(source, direction, forecastOptions);
             return { ...direction, cost: result.cost, loss: result.loss };
         });
@@ -100,73 +113,165 @@
     function movement(s) {
         return Math.hypot(s.sloshX, s.sloshZ) + .15 * Math.hypot(s.sloshVX, s.sloshVZ);
     }
-    function anticipate() {
-        // Aim for ~600 ms visible notice after confirmation. Late-route/chained
-        // events can be scheduled less than 500 ms ahead; never alter their timing.
-        const upcoming = [sim.event, sim.turn, sim.bumpEvent].filter(e => e &&
-            e.start + e.dur > sim.t && e.start <= sim.t + .70 &&
-            e.start < game.routes.levels[sim.level][1]);
-        if (!upcoming.length) return '';
-        const waiting = upcoming.filter(e => e.start > sim.t);
-        const start = waiting.length ? Math.min(...waiting.map(e => e.start)) : sim.t;
-        // Project release until shortly after force onset, then ask which tap
-        // will help THAT liquid/cup state. Key signs are never mapped to labels.
-        for (let after = .30; after <= .501; after += .05) {
-            const delay = Math.max(.10, start - sim.t + after);
-            const future = predict(sim, directions[0], { steps: Math.round(delay * 120) }).state;
-            if (future.t >= game.routes.levels[sim.level][1] || movement(future) < .075) continue;
-            const { best, neutral } = evaluate(future);
-            if (best.cost < neutral * .95) return best.keys;
+    function bound(result, limit = game.cupControls.limit) {
+        const length = Math.hypot(result.x, result.z);
+        if (length > limit) { result.x *= limit / length; result.z *= limit / length; }
+        return result;
+    }
+    function equilibrium(source = sim) {
+        const gy = Math.max(2, G + source.ay);
+        // At these angles the existing liquid equation has zero equilibrium
+        // displacement. Liquid waves and player angular velocity cannot move it.
+        return bound({ x: Math.atan2(source.ax * 1.22, gy), z: Math.atan2(source.az * 1.22, gy) });
+    }
+    function momentumHint(source = sim) {
+        const base = equilibrium(source);
+        // Small damping hint, not a second physical model. Cap its COMBINED
+        // magnitude; quiet forces receive at most half a degree of correction.
+        return bound({ x: .04 * source.sloshX - .012 * source.sloshVX,
+            z: .04 * source.sloshZ - .012 * source.sloshVZ },
+            Math.hypot(base.x, base.z) < .035 ? .009 : settings.momentumLimit);
+    }
+    function angleTarget(source = sim) {
+        const base = equilibrium(source), hint = momentumHint(source);
+        return bound({ x: base.x + hint.x, z: base.z + hint.z });
+    }
+    function feedback(source = sim, desired = angleTarget(source), tolerance = settings.tolerance, combined = settings.combinedTolerance) {
+        const a = [source.tiltX, source.tiltZ], b = [desired.x, desired.z];
+        const error = Math.hypot(a[0] - b[0], a[1] - b[1]);
+        if (a.every((v,i) => Math.abs(v-b[i]) <= tolerance) && error <= combined)
+            return { kind: 'balanced', label: 'ALIGNED', shape: 'match', color: '#a8d5a2', error };
+        const wrong = a.some((value, i) => Math.abs(b[i]) > tolerance && value * b[i] < -.012);
+        if (wrong) return { kind: 'wrong', label: 'WRONG WAY', shape: 'cross', color: '#ef9b95', error };
+        const length = Math.hypot(...b);
+        const projection = length ? (a[0] * b[0] + a[1] * b[1]) / length : Math.hypot(...a);
+        if (a.some((value,i) => Math.abs(value)>Math.abs(b[i])+tolerance) ||
+            projection > length + tolerance || Math.hypot(...a) > length + tolerance)
+            return { kind: 'over', label: 'EASE BACK', shape: 'inward', color: '#edb17c', error };
+        return { kind: 'under', label: 'MORE TILT', shape: 'outward', color: '#ead780', error };
+    }
+    function updateAngle(dt) {
+        const base = equilibrium(), hint = momentumHint();
+        for (const axis of ['x','z']) momentum[axis] += (hint[axis]-momentum[axis]) * (1-Math.exp(-dt/settings.momentumTime));
+        bound(momentum,Math.hypot(base.x,base.z)<.035?.009:settings.momentumLimit);
+        Object.assign(rawTarget, bound({ x: base.x + momentum.x, z: base.z + momentum.z }));
+        const error = Math.hypot(rawTarget.x-target.x,rawTarget.z-target.z);
+        if (error > settings.deadEnter) tracking = true;
+        else if (error < settings.deadExit) tracking = false;
+        if (tracking) {
+            const ease = 1 - Math.exp(-dt / settings.smoothTime);
+            target.x += (rawTarget.x - target.x) * ease;
+            target.z += (rawTarget.z - target.z) * ease;
         }
-        return '';
+        balance = feedback(sim,target,aligned?settings.exitTolerance:settings.tolerance,
+            aligned?settings.exitCombined:settings.combinedTolerance);
+        aligned = balance.kind === 'balanced';
+        const needed = movement(sim) > .04 || Math.hypot(sim.tiltX, sim.tiltZ, rawTarget.x, rawTarget.z) > .065;
+        opacity += ((needed || preview ? 1 : 0) - opacity) * (1 - Math.exp(-dt / (needed || preview ? .06 : .4)));
+    }
+    function syncPreparation() {
+        if (!enabled() || sim.state !== 'play') return;
+        const scheduled = [sim.event, sim.turn, sim.bumpEvent].filter(Boolean);
+        if (handoff && sim.t-handoff.start >= .20) handoff = null;
+        if (warningStart && !scheduled.some(e => e.start===warningStart && e.start>sim.t)) {
+            // At onset crossfade the old preparation outline out; the solid
+            // target keeps following real forces, never a premature future pose.
+            if (preview && scheduled.some(e => e.start===warningStart) && sim.t>=warningStart)
+                handoff={target:{...previewTarget},start:sim.t};
+            warningId=warningKeys=preview='';warningStart=0;forecast=null;
+        }
+        // Use the same already-revealed schedules as the incoming HUD warning.
+        // No eligibility cutoff, confirmation delay or invented random events.
+        const waiting = scheduled.filter(e => e.start > sim.t && e.start < game.routes.levels[sim.level][1])
+            .sort((a,b) => a.start-b.start);
+        if (!waiting.length) { warningId=warningKeys=preview='';warningStart=0;forecast=null;return; }
+        // Closely spaced warnings describe one overlapping force phase. Show
+        // its combined pose immediately, rather than delaying the second cue
+        // until the first force starts. The solid target still handles each
+        // actual force entry. Separate, non-overlapping phases stay sequential.
+        const group=[waiting[0]];let groupEnd=waiting[0].start+waiting[0].dur;
+        for(const event of waiting.slice(1)){
+            if(event.start>=groupEnd)break;
+            group.push(event);groupEnd=Math.max(groupEnd,event.start+event.dur);
+        }
+        const phaseStart=group[group.length-1].start;
+        const id = JSON.stringify({start:phaseStart,event:sim.event,turn:sim.turn,bump:sim.bumpEvent});
+        if (id !== warningId) {
+            warningId=id;warningStart=phaseStart;
+            // A consistent early-force reference, on the real 120 Hz grid.
+            // Integrate every known overlapping event/turn; liquid never enters
+            // this preparation target. Cache until its schedule changes.
+            const future={...sim},end=Math.min(warningStart+.25,game.routes.levels[sim.level][1]-.001);
+            const steps=Math.max(1,Math.ceil((end-sim.t)*120-1e-9));
+            for(let i=0;i<steps;i++)advanceDriving(future,1/120);
+            previewTarget=equilibrium(future);
+            const travel=Math.hypot(previewTarget.x-sim.tiltX,previewTarget.z-sim.tiltZ)/game.cupControls.rate;
+            forecast={sampleAt:future.t,start:warningStart,firstStart:waiting[0].start,shownAt:sim.t,lead:warningStart-sim.t,
+                combined:Math.abs(previewTarget.x)>.015&&Math.abs(previewTarget.z)>.015,
+                travelSeconds:travel,reactionSeconds:.25,requiredSeconds:travel+.25};
+        }
+        warningKeys=game.perspective.keysFor(previewTarget);
+        preview=warningKeys || 'CENTER';
+        handoff=null; // One preparation pose, even during chains/overlaps.
     }
     function reset() {
-        clock = pendingTime = 0;
-        pending = recommendation = '';
-        active = false;
-        preview = previewPending = ''; previewTime = 0;
+        target.x = target.z = rawTarget.x = rawTarget.z = opacity = 0;
+        previewTarget = { x: 0, z: 0 };
+        recommendation = '';
+        momentum.x=momentum.z=0;tracking=false;aligned=true;directionX=directionZ=0;
+        balance=feedback(sim,{x:0,z:0});warningId=warningKeys='';warningStart=0;
+        preview = '';forecast=handoff=null;
     }
     function setEnabled(value) {
-        enabled = !!value;
+        setMode(value ? lastMode : 'immersive');
+    }
+    function setMode(value) {
+        if (!modes.includes(value)) return;
+        mode = value;
+        if (mode !== 'immersive') lastMode = mode;
         reset();
-        try { localStorage.setItem('coffee-counterbalance-v01', enabled ? 'on' : 'off'); } catch {}
+        try {
+            localStorage.setItem('coffee-assistance-v01', mode);
+            localStorage.setItem('coffee-counterbalance-v01', enabled() ? 'on' : 'off');
+        } catch {}
     }
     function update(dt) {
-        if (!enabled || sim.state !== 'play' || dt <= 0) return;
-        clock += dt;
-        if (clock + 1e-9 < .05) return;
-        const elapsed = clock;
-        clock = 0;
-        // Schmitt deadband: quieter exit threshold than entry threshold.
-        active = movement(sim) > (active ? .04 : .075);
-        const { best, neutral, neutralLoss, options } = active ? evaluate() : { best: { keys: '', cost: 0 }, neutral: 0, options: [] };
-        const current = options.find(d => d.keys === recommendation);
-        // Keep a useful current cue through small changes in candidate ranking.
-        // Clear an obsolete cue immediately; never latch a harmful direction.
-        if (recommendation && current && current.loss <= neutralLoss + 1e-9 &&
-            current.cost < neutral * .98 && current.cost <= best.cost + neutral * .04) {
-            pending = ''; pendingTime = 0; preview = previewPending = ''; previewTime = 0; return;
-        }
-        recommendation = '';
-        const next = best.cost < neutral * .95 ? best.keys : '';
-        if (pending !== next) { pending = next; pendingTime = 0; }
-        pendingTime += elapsed;
-        // A matching preview has already been stable long enough to recognize;
-        // light it promptly once the present-state safety/benefit gate passes.
-        if (pendingTime + 1e-9 >= .10 || (next && preview === next)) recommendation = next;
-        if (recommendation) { preview = previewPending = ''; previewTime = 0; return; }
-        const futureKeys = anticipate();
-        if (futureKeys !== previewPending) { previewPending = futureKeys; previewTime = 0; }
-        previewTime += elapsed;
-        if (!futureKeys || preview !== futureKeys) preview = '';
-        if (previewTime + 1e-9 >= .10) preview = futureKeys;
+        if (!enabled() || sim.state !== 'play' || dt <= 0) return;
+        syncPreparation();
+        updateAngle(dt);
+        // Current arrows point toward the SAME stable ghost, never toward a
+        // competing short-horizon wave correction. Hysteresis quiets key flicker.
+        const direction = (error,previous) => error>.06?1:error<-.06?-1:
+            previous===1&&error>.035?1:previous===-1&&error<-.035?-1:0;
+        directionX=aligned?0:direction(target.x-sim.tiltX,directionX);
+        directionZ=aligned?0:direction(target.z-sim.tiltZ,directionZ);
+        recommendation=game.perspective.keysFor({x:directionX,z:directionZ});
+    }
+    // Forecasts and target angles stay in vehicle space. Only the candidate
+    // controls/key labels are expressed in the current passenger camera basis.
+    function viewDirections() {
+        return directions.map(d => ({...game.perspective.toVehicle(d.x,d.z),keys:d.keys}));
     }
     game.counterbalance = {
-        get enabled() { return enabled; },
-        get recommendation() { return recommendation; },
+        get enabled() { return enabled(); },
+        get mode() { return mode; },
+        modes, setMode, angleTarget, equilibrium, feedback, settings,
+        get balance() { return balance || feedback(sim,target); },
+        get target() { return target; },
+        get rawTarget() { return rawTarget; },
+        get previewTarget() { return previewTarget; },
+        get forecast() { return forecast; },
+        get preparation() {
+            if(preview)return{target:previewTarget,opacity:1,stage:'prepare',keys:warningKeys};
+            if(handoff)return{target:handoff.target,opacity:Math.max(0,1-(sim.t-handoff.start)/.20)**2,stage:'handoff',keys:''};
+            return null;
+        },
+        get opacity() { return opacity; },
+        get recommendation() { return game.perspective.keysFor({x:directionX,z:directionZ}); },
         get preview() { return preview; },
-        get phase() { return recommendation ? 'active' : preview ? 'anticipation' : 'hidden'; },
-        get keys() { return recommendation || preview; },
-        setEnabled, reset, update, predict, evaluate, directions
+        get phase() { return this.recommendation ? 'active' : preview ? 'anticipation' : 'hidden'; },
+        get keys() { return this.recommendation || preview; },
+        setEnabled, reset, update, syncPreparation, predict, evaluate,
+        get directions() { return viewDirections(); }
     };
 })(window.CoffeeGame);

@@ -38,23 +38,7 @@
         game.audio.warning();
     }
     function updateCoffee(dt) {
-        let dx = (sim.keys.right ? 1 : 0) - (sim.keys.left ? 1 : 0);
-        let dz = (sim.keys.forward ? 1 : 0) - (sim.keys.backward ? 1 : 0);
-        if (dx !== sim.lastDirX || dz !== sim.lastDirZ) {
-            sim.hold = 0;
-            sim.lastDirX = dx; sim.lastDirZ = dz;
-        }
-        if (dx || dz) sim.hold += dt; else sim.hold = 0;
-        const inputLength = Math.hypot(dx, dz) || 1;
-        // A diagonal uses the same total lean as a cardinal input. Holding a
-        // direction retains the sustained-tilt risk from the approved baseline.
-        const lean = .73 + .32 * clamp((sim.hold - .42) / .50, 0, 1);
-        for (const axis of ['X', 'Z']) {
-            const direction = axis === 'X' ? dx : dz;
-            const tilt = 'tilt' + axis, velocity = 'tiltV' + axis;
-            sim[velocity] += (19 * (direction / inputLength * lean - sim[tilt]) - 7.5 * sim[velocity]) * dt;
-            sim[tilt] += sim[velocity] * dt;
-        }
+        game.cupControls.update(sim, dt);
         const gy = Math.max(2, G + sim.ay);
         // A positive slosh angle means liquid rises/displaces toward +X or +Z.
         // Inertial force is opposite acceleration. Lean toward the acceleration
@@ -103,12 +87,14 @@
         let warn = Math.max(.28, .72 - difficulty * .075);
         if (chained)
             warn = Math.max(.2, warn * .7);
-        sim.event = {
+        const candidate = {
             kind,
             start: sim.t + warn,
             dur: bump ? (kind === 'ROUGH ROAD!' ? 1.0 : .72) : .8 + Math.random() * 1.05,
             force: sign * l[2] * (.8 + Math.random() * .28) * 1.2
         };
+        sim.event = game.drivingEvents.select(sim, candidate);
+        kind = sim.event.kind;
         let gap = .55 + Math.random() * Math.max(.35, 1.3 - difficulty * .18);
         if (!chained && difficulty >= 1 && Math.random() < .14 + difficulty * .11) {
             sim.chain = bump ? (Math.random() < .5 ? 'BRAKE!' : 'FULL THROTTLE!') : (Math.random() < .6 ? 'POTHOLE!' : kind === 'BRAKE!' ? 'FULL THROTTLE!' : 'BRAKE!');

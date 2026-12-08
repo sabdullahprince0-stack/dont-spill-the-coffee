@@ -1,10 +1,12 @@
-// Procedural soundscape. Its private random stream cannot change driving events.
+// Stereo jeepney beds plus procedural engine/SFX. Private audio randomness only.
 (function (game) {
     'use strict';
     const sim = game.state;
     const soundscape = (() => {
         let ctx, master, bed, fx, engine, engine2, rumble, road, roadGain, engineGain, engineFilter, noise, ambienceAt = 0, clock = 0, lastEvent = null, wasActive = false, seed = 927314, voiceCount = 0;
         let lastBump = null;
+        let ambience, transitionUntil = 0, hornAt = -Infinity, horns = 0;
+        const voices = new Set();
         const rand = () => {
             seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
             return seed / 4294967296;
@@ -28,6 +30,7 @@
                 bed = ctx.createGain();
                 bed.gain.value = 0;
                 bed.connect(master);
+                ambience = game.createAmbience(ctx, bed);
                 fx = ctx.createGain();
                 fx.gain.value = 0;
                 fx.connect(master);
@@ -88,14 +91,15 @@
             }
         }
         function unlock() {
-            if (!sim.muted && init() && ctx.state === 'suspended')
+            if (!sim.muted && init() && ctx.state !== 'running')
                 ctx.resume().catch(() => {
                 });
         }
         function pulse({ type = 'noise', freq = 600, end = freq, filter = 'bandpass', q = .8, dur = .2, vol = .04, pan = 0, delay = 0, bus = fx }) {
-            if (!ctx || sim.muted || ctx.state !== 'running' || voiceCount >= 32)
+            if (!ctx || sim.muted || document.hidden || ctx.state !== 'running' || voiceCount >= 32)
                 return;
             let now = ctx.currentTime + delay, o = type === 'noise' ? ctx.createBufferSource() : ctx.createOscillator(), g = ctx.createGain();
+            let p;
             if (type === 'noise')
                 o.buffer = noise;
             else {
@@ -111,7 +115,7 @@
             o.connect(f);
             f.connect(g);
             if (ctx.createStereoPanner) {
-                let p = ctx.createStereoPanner();
+                p = ctx.createStereoPanner();
                 p.pan.value = pan;
                 g.connect(p);
                 p.connect(bus);
@@ -122,11 +126,15 @@
             g.gain.exponentialRampToValueAtTime(Math.max(.0002, vol), now + Math.min(.045, dur * .22));
             g.gain.exponentialRampToValueAtTime(.0001, now + dur);
             voiceCount++;
+            const voice = { source: o, gain: g, bus, stopping: false };
+            voices.add(voice);
             o.onended = () => {
                 voiceCount--;
+                voices.delete(voice);
                 o.disconnect();
                 f.disconnect();
                 g.disconnect();
+                if (p) p.disconnect();
             };
             if (type === 'noise')
                 o.start(now, rand() * Math.max(0, noise.duration - dur - .02));
@@ -174,7 +182,7 @@
             });
         }
         function cue(kind) {
-            if (kind === 'BRAKE!')
+            if (kind === 'BRAKE!') {
                 pulse({
                     freq: 2200,
                     end: 630,
@@ -182,6 +190,16 @@
                     dur: .4,
                     vol: .048
                 });
+                // Surrounding traffic reacting to actual braking, never a warning
+                // or bump. Short dual-tone horn, off-centre, at most once / 7 s.
+                if (sim.level > 0 && sim.speed > 5 && clock >= hornAt) {
+                    const pan = rand() < .5 ? -.6 : .6;
+                    for (const freq of [349, 440]) pulse({ type: 'triangle', freq, end: freq * .985,
+                        filter: 'lowpass', dur: .42, vol: .024, pan });
+                    hornAt = clock + 7;
+                    horns++;
+                }
+            }
             else if (kind === 'FULL THROTTLE!')
                 pulse({
                     type: 'triangle',
@@ -265,25 +283,34 @@
                 return;
             let active = sim.state === 'play' && !sim.muted && !document.hidden;
             smooth(master.gain, sim.muted || document.hidden ? 0 : .70, .035);
-            smooth(bed.gain, active ? 1 : 0, .12);
+            smooth(bed.gain, active && ctx.currentTime >= transitionUntil ? 1 : 0, active ? .16 : .10);
             smooth(fx.gain, active ? 1 : 0, .045);
             if (!active) {
+                if (wasActive) stopVoices(false);
                 wasActive = false;
                 return;
             }
             if (!wasActive) {
-                lastEvent = null;
-                lastBump = null;
                 ambienceAt = clock + 3 + rand() * 3;
                 wasActive = true;
             }
             clock += dt;
-            const hz = 29 + sim.speed * 1.25 + Math.max(0, sim.az) * 2.1;
-            smooth(engine.frequency, hz, .15);
-            smooth(engine2.frequency, hz * 2.02, .15);
-            smooth(engineFilter.frequency, 180 + sim.speed * 9 + Math.max(0, sim.az) * 14, .17);
-            smooth(engineGain.gain, .12 + Math.min(.10, Math.abs(sim.az) * .009), .15);
-            smooth(roadGain.gain, .025 + sim.speed * .005, .2);
+            // Share sustained scenery velocity, independently of comfort mode.
+            // Acceleration still supplies engine load/filter response and event
+            // cues below, without dropping cruise pitch when throttle ends.
+            const speed = game.render ? game.render.travelRate() / (4.2 * .58) : Math.max(0, sim.speed);
+            // Spread the recording blend across the full travel range; the old
+            // 14-unit threshold was already saturated at ordinary cruise.
+            ambience.update(game.render ? game.render.travelRate() / game.render.speedPresentation.maximumRate * 14 : speed);
+            const recorded = ambience.status.state === 'ready';
+            const hz = 29 + speed * 1.25;
+            smooth(engine.frequency, hz, .10);
+            smooth(engine2.frequency, hz * 2.02, .10);
+            smooth(engineFilter.frequency, 180 + speed * 9 + Math.max(0, sim.az) * 14, .17);
+            // Moving recording already includes diesel: retain a quiet responsive
+            // engine layer, or the complete original synth if decoding failed.
+            smooth(engineGain.gain, (.12 + Math.min(.10, Math.abs(sim.az) * .009)) * (recorded ? .35 : 1), .22);
+            smooth(roadGain.gain, (.025 + speed * .005) * (recorded ? .18 : 1), .22);
             if (sim.event && sim.t >= sim.event.start && sim.t < sim.event.start + sim.event.dur && lastEvent !== sim.event) {
                 lastEvent = sim.event;
                 if (sim.event.kind === 'POTHOLE!' || sim.event.kind === 'ROUGH ROAD!')
@@ -326,10 +353,32 @@
             }));
         }
         function reset() {
+            stopVoices(true);
+            // Reuse the two loops. Briefly duck between attempts/routes instead
+            // of stacking sources or abruptly restarting the field recordings.
+            if (ctx) {
+                smooth(bed.gain, 0, .035);
+                transitionUntil = ctx.currentTime + .12;
+            }
+            hornAt = -Infinity;
             lastEvent = null;
             lastBump = null;
             wasActive = false;
         }
+        function stopVoices(all) {
+            if (!ctx) return;
+            for (const voice of voices) {
+                if (voice.stopping || (!all && voice.bus !== fx)) continue;
+                voice.stopping = true;
+                // Cancel delayed rattles as well as sounding voices on pause/retry.
+                const now = ctx.currentTime;
+                voice.gain.gain.cancelScheduledValues(now);
+                voice.gain.gain.setTargetAtTime(.0001, now, .008);
+                voice.source.stop(now + .04);
+            }
+        }
+        // rAF can stop in a background tab; fade immediately on visibility loss.
+        document.addEventListener?.('visibilitychange', () => update(0));
         return {
             unlock,
             update,
@@ -346,7 +395,9 @@
                     master: master.gain.value,
                     bed: bed.gain.value,
                     engine: engine.frequency.value,
-                    voices: voiceCount
+                    voices: voiceCount,
+                    horns,
+                    ambience: ambience.status
                 } : null;
             }
         };

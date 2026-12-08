@@ -2,11 +2,15 @@
 
 **Four routes. One cup of coffee. One chance at love. And Newton's laws standing in your way.**
 
-A first-person, 2D physics-based arcade simulation with narrative elements, developed as a collaborative college Physics project. You promised to bring your crush coffee at campus. Survive a reckless Filipino jeepney commute by balancing an open takeaway cup against acceleration, braking, turns and potholes. The quality of your delivery determines the ending.
+A first-person physics-based arcade simulation with narrative elements, developed as a collaborative college Physics project. You promised to bring your crush coffee at campus. Survive a reckless Filipino jeepney commute by balancing an open takeaway cup against acceleration, braking, turns and potholes. The quality of your delivery determines the ending.
 
 ## Play locally
 
 No npm packages, build tools or internet connection are required to play.
+
+The manually approved Side-facing gameplay checkpoint and safe recovery steps
+are recorded in [stable gameplay checkpoint](docs/stable-gameplay-checkpoint.md).
+Verify its exact runtime/assets with `node tools/gameplay-checkpoint-check.mjs`.
 
 ```bash
 git clone https://github.com/sabdullahprince0-stack/dont-spill-the-coffee.git
@@ -19,27 +23,71 @@ Open `index.html` in Chrome or Edge, or open the folder in VS Code and use Live 
 | --- | --- |
 | A / Left arrow | Tilt left |
 | D / Right arrow | Tilt right |
-| W / Up arrow | Tilt forward |
-| S / Down arrow | Tilt backward |
+| W / Up arrow | Tilt away toward the opposite bench |
+| S / Down arrow | Tilt toward you |
 | R | Restart current route |
 | P | Pause / resume |
 | I | Toggle Physics Monitor |
-| Counterbalance guide button | Show recommended W/A/S/D taps near the cup, including diagonals; on by default, remembers opt-out |
+| Space / Center cup | Smoothly return upright |
+| Assistance button | Cycle Beginner, Standard and Immersive guidance, independently of camera motion |
+| Cup Style button | Switch Clean 3D (default) / Retro 3D; presentation only |
 | On-screen direction pad | Four-way touch balancing; two fingers can combine directions |
 
 Sound and motion settings are available in the menu and during gameplay. Gentle, Minimal and Still motion modes do not change the simulation difficulty.
 
-Coffee now responds independently along X (right/left) and Z (forward/back), with Y vertical. Acceleration pushes coffee backward, braking pushes it forward, left turns push it right, and right turns push it left. Lean the cup toward the acceleration or turn using brief corrections. Diagonal inputs combine both axes without increasing the maximum total lean. Holding a direction still risks spilling. The circular rim model evaluates the combined liquid slope, including diagonal overflow.
+Scenery now retains momentum across driving events: throttle progressively builds
+speed, cruise keeps it, and braking reduces it until another acceleration. Engine
+pitch and ambience follow that sustained travel speed. Physical vehicle speed,
+brake eligibility and coffee physics remain authoritative and unchanged. See
+[continuous rendered-speed graphs, gameplay clips and implementation notes](docs/persistent-travel-speed.md).
 
-The liquid is drawn as a tilted plane meeting the tapered cup interior, with a darker connected fill below it. Wall exposure and soft contact/ripple cues follow the measured slosh vector. Forward means toward the windshield/far rim; backward means toward the passenger/near rim. These cues do not alter forces, controls, coffee amount, spill thresholds or particle trajectories. The volume-rendering refinement has been manually playtested and approved; see [volume review notes](docs/liquid-volume-review.md) and [earlier readability notes](docs/slosh-readability-review.md).
+**Permanent Side-facing perspective:** sit on the left passenger bench facing
+the opposite windows, with the front of the jeepney to your left. A/D counter
+throttle/braking; W/S counter turns (away from / toward you). Cup tilt, liquid,
+spills, ghosts and warning keys share that camera basis while the authoritative
+vehicle/liquid simulation stays in vehicle coordinates. Angle Retention, both
+handless 3D styles and cabin motion remain available. The Forward comparison
+and its header/Settings controls are retired. Stale perspective preferences are
+ignored without altering campaign progress or deleting recovery data. The cabin reconstruction reuses existing painted materials
+and exposes more of the original panoramas. See [implementation, exact future
+artwork requirements and regression checks](docs/side-facing-perspective.md).
 
-The Counterbalance guide shows faded W/A/S/D keys beside the cup to prepare for scheduled disturbances, then brightens them when a brief corrective tap becomes beneficial. **PREPARE ONLY means wait; TAP TO BALANCE means tap, then release.** It forecasts actual liquid displacement/velocity and cup orientation through the known driving, turning and bump envelopes, including overlaps. It targets about 600 ms of notice before force onset when the scheduler reveals the event in time; later routes and chains provide much less notice. It never changes event timing or consumes randomness to guess unrevealed events. Near equilibrium it hides unless a known disturbance warrants preparation. Toggle it in Settings or during gameplay; `coffee-counterbalance-v01` stores only this preference (`on`/`off`), separately from progress. See [timing measurements and forecast limits](docs/counterbalance-review.md).
+**Handless 3D and Angle Retention remain the approved presentation and controls. Clean 3D is the default; Retro 3D remains selectable.** Hold WASD/arrows or the touch directions to gradually adjust pitch and roll; release to maintain that angle. Opposite inputs make gradual corrections. Space or **Center cup** smoothly returns upright. Cup Style appears in the header and Settings and changes appearance only. An explicit choice persists through retries/routes and reloads in `coffee-cup-style-v01`; missing/invalid/blocked storage falls back to Clean. Original controls and Original 2D remain retired. Both styles support WebGL and local software 3D fallback. Existing force ranges, liquid damping, spill thresholds and route parameters are unchanged; driving-event selection is now speed-aware.
+
+The complete pre-change game is hash-verified at `.local-review/checkpoints/before-speed-aware-driving/` (118 files). Open its `files/index.html` to recover the previous travel scale and event scheduler. The earlier `.local-review/checkpoints/before-permanent-side-speed/` still includes the Forward/Side comparison and previous cup defaults. Older checkpoints remain intact with original assets, code, docs/tools, hashes, Git status/diff and recovery instructions; no checkpoint commit was made.
+
+The root game retains the faceted Retro cup and adds a cleaner 48-sided cup with warm matte paper, a refined sleeve/emblem, smoother shading and higher-resolution WebGL rendering. Both use the same anchor, proportions, liquid plane/depth mapping, spill visualization and physics inputs. Neither has hand layers, grip masks or hand contact shadows. Original artwork is retained for recovery. The current ghost still follows the stable force-equilibrium target with bounded momentum hints, smoothing and a dead zone. See [current prediction/style review and manual playtest notes](docs/predictive-guidance-clean-cup.md) and [the earlier stability diagnosis](docs/stable-counterbalance-guidance.md).
+
+Phase 1 jeepney immersion adds stereo rear-passenger ambience that blends from stopped to moving with velocity, a responsive engine layer, and traffic horns on active braking events in Routes 2–4. Passenger motion adds small engine vibrations, damped suspension bounce and acceleration/turn sway; Minimal reduces these additions to 25%, and Still disables them. The cup, liquid and angle-retention controls retain their approved behavior. Audio fades across pause, retry, route changes and endings. Unsupported audio decoding falls back to the procedural soundscape. See [implementation, validation and manual playtest steps](docs/immersive-jeepney-audio.md).
+
+Coffee responds independently along X (right/left) and Z (forward/back), with Y vertical. Acceleration pushes coffee backward, braking pushes it forward, left turns push it right, and right turns push it left. Adjust the cup toward the acceleration or turn, maintaining and correcting the angle as forces change. Diagonal inputs combine both axes without increasing the maximum total lean. Holding a direction too long still risks spilling. The circular rim model evaluates the combined liquid slope, including diagonal overflow.
+
+Both 3D styles use a clipped liquid plane, visible depth and wall-contact cues driven by the measured slosh vector. W tilts toward the opposite bench/far rim; S tilts toward the player/near rim. Vehicle forward is to the player's left. These cues do not alter forces, controls, coffee amount, spill thresholds or particle trajectories. Earlier 2D volume/readability reports and assets remain historical references.
+
+Beginner assistance shows a solid current ghost and an immediately visible dashed preparation ghost when the incoming warning appears. The dashed pose uses scheduled forces, including overlapping lateral/longitudinal events; it ignores liquid oscillations. **Prepare for the dashed cup, but keep matching the solid cup until the next force change.** Current arrows and green/yellow/orange/red alignment feedback always refer to the solid target. Circle markers show your angle and diamonds show the current target. The preparation outline fades out over 200 ms at force onset while active guidance follows the real forces. Feedback/warning space remains reserved to avoid layout jumps.
+
+Standard keeps preparation angles and compact alignment feedback without ghost cups. Immersive hides counterbalance indicators. Assistance stays independent of motion, controls, audio and cup style; it never moves the cup. `coffee-assistance-v01` and legacy opt-out compatibility are unchanged. Preparation uses the full already-revealed warning window, with no confirmation delay. Warning intervals remain about 0.24–0.72 s; event selection is now speed-aware. Rejected brake candidates are replaced before publication, so their warnings and ghost targets never appear. Closely spaced warnings share one combined preparation pose; unrevealed events are not guessed. See [earlier latency measurements](docs/predictive-guidance-clean-cup.md) and [current scheduler validation](docs/speed-aware-driving.md).
 
 Turns run alongside driving events, with radius and frequency configured per route. The Final Delivery retains the original campus route's tight turns and event timing. The monitor shows both slosh angles, both accelerations, effective turning radius and signed yaw rate. See [the turning model and validation notes](docs/lateral-turning-review.md).
 
 Exterior scenery follows the simulated jeepney velocity at the fixed 120 Hz timestep, so full throttle speeds up the scenery and braking slows it down. Gentle and Minimal retain their existing scrolling scales; Still stops scenery movement. Potholes produce a small, damped exterior movement using the existing vertical acceleration, separately from the interior's camera shake. This presentation state lives in the renderer and never feeds back into gameplay. The renderer stops scrolling at zero velocity; normal gameplay keeps its existing minimum speed of 3 m/s.
 
-Active full-throttle events target 1.9 times the cruising visual rate at the same vehicle velocity; braking targets 0.45 times. The visual gain is eased, with a 0.1 s response time and a gentler return to cruising. Warnings do not activate the gain. Scrolling stays continuous, with comfort caps of approximately 78 canvas pixels/s in Gentle and 28 in Minimal. Turns add bounded scenery panning and subtle cabin sway; Still freezes scenery offsets. These visual effects never feed back into physics. The [earlier scenery checkpoint measurements](docs/scenery-response-review.md) document the original visual gain tuning.
+At 8 m/s, Gentle now targets **60 canvas px/s cruising, 150 Full Throttle and
+16.8 braking** at the 900px reference resolution. A smooth monotonic velocity
+curve preserves speed response while keeping high-speed paintings readable;
+throttle/brake gains are 2.5× / 0.28× with 70 ms entry and 220 ms recovery.
+Minimal retains its gentler travel ratio and reduced camera movement; Still
+freezes the view. Positive travel stays left to right, accumulated phase never
+rescales, and existing seamless loops, road parallax and cabin motion remain.
+Engine audio shares the new perceived pace. No motion blur is added.
+
+Braking eligibility uses actual speed, a 120 Hz velocity projection and recovery
+time. It requires at least 7 m/s now and at force onset, enough speed to remain
+above 4.5 m/s through braking/lag, and a 1 s recovery after the previous brake.
+Ineligible brakes become acceleration pulses with the original duration,
+strength and event slot. Turning remains independent. This intentionally changes
+natural replays while leaving liquid/spill equations unchanged. See [rendered
+measurements, sequence/challenge differences and manual playtesting](docs/speed-aware-driving.md).
 
 Routes 01 and 02 use `assets/route01-custom.png` and `assets/route02-custom.png`, scaled uniformly behind the jeepney windows with a narrow blended loop overlap created in memory. The supplied PNGs stay unchanged, with no additional scenery tint or mirroring. Route 02 depicts City Traffic in Buhangin, including its painted signage and billboard. The original `assets/street.jpg` and `assets/street-2.jpg` remain their respective fallbacks while a panorama is loading or if it cannot load. Highway Madness and The Final Delivery keep the original Route 05/06 artwork and lighting. Province and Mountain assets remain archived in the repository.
 
@@ -88,16 +136,23 @@ The game extends the V0.7 baseline using plain HTML, CSS and ordered classic scr
 | File | Responsibility |
 | --- | --- |
 | `index.html` | Markup, accessible labels, existing DOM IDs and local stylesheet/script links |
-| `assets/` | Approved artwork, Route 01/02 custom panoramas and HUD metadata |
+| `assets/` | Approved artwork, Route 01/02 custom panoramas, HUD metadata and licensed audio in `audio/jeepney/` |
 | `css/styles.css` | All styles, including responsive layout |
 | `js/config.js` | Namespace, physical/model constants, motion modes and clamp helper |
 | `js/state.js` | Shared state, preferences, save migration and progress persistence |
 | `js/assets.js` | Base images, readiness and embedded HUD glyph metadata |
 | `js/routes.js` | Four route parameters and matching artwork/lighting |
-| `js/audio.js` | Procedural Web Audio soundscape and its separate random stream |
+| `js/ambience.js` | Offline-compatible stereo loop decoding and speed crossfade |
+| `js/audio.js` | Audio lifecycle, responsive engine, event SFX and separate random stream |
 | `js/physics.js` | Driving/turn events, independent X/Z slosh, circular-rim overflow and droplets |
-| `js/counterbalance.js` | Read-only tap forecasts, guide stability and its optional preference |
-| `js/render.js` | Canvas scenery, cup/liquid geometry and raster HUD lettering |
+| `js/driving-events.js` | Speed/recovery brake eligibility and read-only velocity projection, before warnings publish |
+| `js/cup-controls.js` | Approved angle-retention orientation integration and smooth upright return |
+| `js/counterbalance.js` | Read-only forecasts, momentum-aware target angles, balance feedback and assistance preferences |
+| `js/immersion.js` | Bounded passenger camera response, separate from simulation state |
+| `js/perspective.js` | Fixed left-bench passenger coordinates and accessible input descriptions |
+| `js/cup3d.js` | Shared Retro/Clean model factory, identical liquid solver, style materials, WebGL and software rendering |
+| `js/cup3d-bridge.js` | Presentation-only style toggle/cache, shared cup/ghost projection, read-only state mapping, spills and renderer-failure status |
+| `js/render.js` | Canvas scenery, 3D composition, current alignment and separate warning displays, raster HUD lettering |
 | `js/endings.js` | Grade thresholds, precise campaign average, results and dialogue |
 | `js/ui.js` | Menus, route buttons, settings, monitor and input wiring |
 | `js/main.js` | Initialization, route reset and animation loop |
@@ -108,38 +163,42 @@ Route-specific image creation stays with its route mapping. Droplet spawn positi
 Optional development checks (Node 24 and Git; neither is needed to play):
 
 ```bash
+node tools/persistent-speed-check.mjs
+node tools/persistent-speed-review.mjs
+node tools/release-check.mjs
+node tools/immersive-audio-review.mjs
+```
+
+These are the current persistent-travel and speed-aware-driving regression commands. The
+remaining tools below document earlier feature boundaries and may expect retired
+Forward/Retro defaults or older renderer/audio hashes; run them against their
+recorded checkpoints when reproducing historical results.
+
+```bash
+node tools/stable-guidance-check.mjs
+node tools/predictive-cup-check.mjs
+node tools/guidance-stability-study.mjs
 node tools/turning-check.mjs
-node tools/slosh-readability-check.mjs
-node tools/counterbalance-check.mjs
 node tools/predictive-guide-check.mjs
 node tools/release-check.mjs
 node tools/scenery-event-check.mjs
 node tools/four-route-check.mjs
-node tools/four-route-review.mjs
-node tools/turning-review.mjs
+node tools/immersive-audio-check.mjs
+node tools/retro-cup-check.mjs
 node tools/render-smoke-check.mjs
-node tools/liquid-volume-review.mjs
+node tools/four-route-review.mjs
+node tools/retro-cup-review.mjs
 ```
 
-The physics check covers direction signs, independent and combined disturbances, circular-rim capacity, diagonal spilling, deterministic replay, frame-rate independence, numerical stability, controls, unchanged artwork and existing saves. It also compares the original longitudinal driving and pothole formulas after moving longitudinal acceleration to Z.
+The stable-guidance check protects the complete pre-cleanup checkpoint, original artwork/audio, vehicle/liquid physics, approved controls, cup geometry and particle spawn coordinates. It measures wave/noise suppression, force-target accuracy, bounded momentum hints, response time, two-axis tolerance/hysteresis, separate current/upcoming guidance and assistance preferences. Complete replay pairs compare with the approved Angle Retention checkpoint, including centering, physics, particles, RNG, scores and progression. Actual main-loop tests cover 20/30/60/120/144 FPS plus variable frame timing. Measurements and matched traces stay in `.local-review/stable-guidance/`.
 
-The readability check verifies opposite-wall exposure, liquid geometry signs and read-only drawing, then compares complete deterministic route runs with guide toggles and liquid drawing. Its optional `--baseline previous-render.js` argument compares against a saved earlier renderer. If an accompanying `hashes.json` exists, it also checks that the physical source files are byte-identical to that snapshot.
+The predictive checks retain 1,206 forecast/live integration comparisons and current-arrow/solid-target checks. The new style/prediction check verifies first-warning-frame preparation, accurate combined-force targets, stability under liquid oscillations, grouped overlapping warnings, cancellation/handoff, unchanged gameplay during style switching, exact Retro mesh parity, matching liquid/projection behavior and a measured warning-window feasibility study. These checks never introduce new player inputs into the shipped game.
 
-The counterbalance check retains isolated angular tests, stability and preference handling, simulated brief-tap play and deterministic route equivalence. The predictive guide check compares known force envelopes and forecast spills against real physics, measures faded/active timing and verifies active inputs help without extra predicted spill. An optional `--baseline <snapshot-directory>` on the counterbalance check verifies byte-identical physics and compares full route replays against pre-task guide/renderer/UI/main snapshots. These checks are automated, not human playtests.
+The release, turning and scenery checks cover natural events/overlaps/chains, control signs, combined forces, stability, saves/migration, grades/endings, monitor refresh, motion independence and comfort bounds. The campaign and immersion checks retain original-main asset/config/route protection while comparing physical replays against the approved retention checkpoint. Guidance is intentionally different. Original-control equality with main is historical evidence retained in the earlier checkpoint, not the current control oracle.
 
-The turning review uses an installed Chrome and an isolated temporary profile. It tests native desktop keyboard input and mobile multitouch across all four routes, inspects the monitor, checks looping with turning pan, and saves screenshots plus an offline review demo. It captures faded/active key cues and eight liquid directions, checks the cup mask against sprite-only reference pixels, and creates a side-by-side gallery. Pass a Chrome/Edge executable as the first argument if needed; `--baseline previous-render.js` adds matched-state before/after captures. The temporary demo independently schedules throttle, braking, turns, potholes and combinations, with adjustable notice and visible first-preview/first-active timing. Its Coffee-direction presets reset the cup and use matched test-force strengths without directly setting slosh. The default 1100 ms demo notice makes both phases easy to inspect; Natural events uses the unchanged game scheduler. These test controls exist only in the temporary copy.
+The startup smoke test opens the actual root menu/game through offline `file://` and localhost. The four-route browser review tests native controls, pause/retry, migration/reload, settings/monitor and ending fixtures. The cup review captures both styles on desktop/mobile; checks native style toggles, shared projections, the first painted natural warning/preparation frame, handoff, retention controls, both software fallbacks, context loss and safe renderer failure. Artifacts stay local and browser profiles are isolated. Mobile coverage is emulation, not physical-device approval.
 
-The startup smoke check uses actual menu-button clicks over offline file access and a temporary localhost server. It records console/resource errors and screenshots of the menu and active gameplay. All browser artifacts stay in the printed temporary folders; no test reads your regular browser saves.
-
-The release check exercises all natural driving/turn events, chains, overlaps and recovery on eight full seeded routes. It verifies that guide/audio processing preserves simulation state and the gameplay random stream, and checks active recommendation benefit, all ending/score thresholds, progress migration, Continue/Start and monitor refresh. The browser review also checks Chrome accessibility names, keyboard focus/navigation, control semantics, sound fades and naturally scheduled events on the native animation loop. See [release validation](docs/release-validation.md) for the approved physics/guide checkpoint and [volume review notes](docs/liquid-volume-review.md) for the manually approved rendering refinement.
-
-The liquid volume review generates a temporary offline nine-direction comparison with fill/slosh/route controls, a before/after selector and in-game captures from actual force integration. It reuses the real renderer and artwork; diagnostic poses are confined to the temporary copy. Pass `--baseline previous-render.js` to compare a saved renderer, otherwise it uses the renderer in `HEAD`. All generated files stay in the printed temporary directory.
-
-The scenery event check measures natural throttle/brake events across all four routes, two seeds and all three motion settings using the current four-directional correction policy. It verifies speed ratios, comfort caps and Still mode, and writes measurements only to a temporary folder.
-
-The four-route check compares 48 complete seeded runs with pre-change main (`3f03310`), including all physical state, random calls, guide recommendations, scenery and delivered amounts. It verifies migration, unlocks, failed attempts, Continue/Start, campaign scoring and unchanged asset checksums. The four-route browser review verifies actual offline desktop/mobile gameplay, controls, migration through reload and all four endings. It writes screenshots and an HTML gallery to `.local-review/four-route-campaign/` using an isolated Chrome profile. Ending captures use fixed-score fixtures; route captures use the native animation loop. See [campaign validation](docs/four-route-campaign.md).
-
-Earlier refactor, panorama (including `route02-panorama-check.mjs`) and scenery checkpoint tools remain in tools/ for historical comparisons with the six-route build. Their one-axis state/source-equality assertions target the previous physics and are not the regression oracle for this two-axis branch. The current commands above cover the updated mechanics. No packages or build step are required.
+Current continuous rendered-speed graphs, uninterrupted gameplay/audio comparisons and full-route traces are at `.local-review/persistent-travel/`. Earlier event-selection/challenge measurements remain at `.local-review/speed-aware-driving/`. Older cup screenshots remain at `.local-review/retro-cup/review-predictive-clean/`; timing/reachability data remain at `.local-review/predictive-clean/validation.json`. Earlier galleries and tools remain historical evidence in recoverable checkpoints. Use the persistent-speed and release commands above for the current revision. The sustained-balance experiment under `experiments/` stays archived and does not retune the current game.
 
 ## Contributing
 
@@ -180,3 +239,5 @@ Open a pull request on GitHub targeting `main`. Explain your changes, the physic
 ## Credits and asset use
 
 College Physics group project. Final member names and responsibilities should be filled in by the team based on actual contributions. The current visuals were created with AI image-generation assistance under the project's art direction; programming also used AI assistance. The HUD uses rasterized Hogfish DEMO lettering. Confirm typography licensing and review storefront branding before public distribution. No project license is asserted here; agree on one with the group before granting reuse rights.
+
+Jeepney ambience: “250802_084244_PH_Jeepney_sounds” by kevp888 (Kevin Luce), [Freesound](https://freesound.org/people/kevp888/sounds/832290/), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Excerpted, filtered, gain-adjusted, resampled, loop-crossfaded and encoded; no endorsement implied. See [audio credits and exact source metadata](assets/audio/jeepney/CREDITS.md). Unverified idle and candidate event recordings remain local and excluded.
