@@ -3,16 +3,20 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {makeGame} from './refactor-check.mjs';
 import {baselineOptions} from './turn-baseline.mjs';
+import vm from 'node:vm';
+import {assertPresentationSources, approvedControls} from './presentation-baseline.mjs';
+assertPresentationSources();
 const folder='.local-review/checkpoints/before-map-driven-turns',directory=folder+'/files',out='.local-review/map-driven-turns',dt=1/120;
 const historical=process.argv.includes('--historical');
 const manifest=historical?JSON.parse(fs.readFileSync(folder+'/checkpoint.json','utf8')):JSON.parse(fs.readFileSync('docs/stable-lighting-manifest.json','utf8'));
+// Story ending adapters are covered against exact presentation quotes/grades by story-check.mjs.
 const allowed=new Set(['index.html','js/physics.js','js/main.js','js/minimap.js','js/counterbalance.js',
     'README.md','docs/functional-minimap.md','assets/minimap/README.md','tools/release-check.mjs','tools/minimap-hud-review.mjs',
-    'css/styles.css','js/render.js','js/ui.js','tools/map-turn-check.mjs','tools/map-turn-study.mjs','tools/map-turn-review.mjs','tools/map-turn-report.mjs']);
+    'css/styles.css','js/render.js','js/ui.js','js/endings.js','js/cup-controls.js','js/routes.js','tools/map-turn-check.mjs','tools/map-turn-study.mjs','tools/map-turn-review.mjs','tools/map-turn-report.mjs']);
 for(const [file,spec]of Object.entries(historical?manifest.hashes:manifest.files))if(!allowed.has(file)){
     const bytes=fs.readFileSync(file),input=spec.encoding==='text-lf'?Buffer.from(bytes.toString('utf8').replaceAll('\r\n','\n')):bytes;
     assert.equal(createHash('sha256').update(input).digest('hex'),typeof spec==='string'?spec:spec.sha256,'protected: '+file);}
-function model(previous=false,options={}){const h=makeGame(false,{...options,...previous?baselineOptions():{}});return {h,g:h.context.CoffeeGame,s:h.sim};}
+function model(previous=false,options={}){const h=makeGame(false,{...options,...previous?baselineOptions():{}});if(previous)vm.runInContext(approvedControls,h.context);return {h,g:h.context.CoffeeGame,s:h.sim};}
 const old=model(true),current=model();
 for(const name of ['newEvent','updateCoffee','rimCapacity'])assert.equal(current.g.physics[name].toString().replaceAll('\r\n','\n'),old.g.physics[name].toString().replaceAll('\r\n','\n'),name+' equations/algorithm unchanged');
 // Replay the old envelopes through both integrators to protect the vehicle and

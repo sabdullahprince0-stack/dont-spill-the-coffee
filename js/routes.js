@@ -33,12 +33,12 @@
             art[key] = im;
         }
         art.tint = ['rgba(20,24,42,.13)', 'rgba(92,70,38,.035)', 'rgba(40,60,72,.09)', 'rgba(10,18,36,.16)', 'rgba(28,20,34,.12)'][i - 2];
-        if (i === 2) {
+        if (i === 2 || i === 5) {
             // Reuse Route 01's untinted, uniformly scaled panorama and blended loop.
-            // Keep City Traffic's original street and tint while the PNG is unavailable.
+            // Keep each route's original street and tint while its PNG is unavailable.
             art.fallbackStreet = art.street;
             art.street = new Image();
-            art.street.src = 'assets/route02-custom.png';
+            art.street.src = i === 2 ? 'assets/route02-custom.png' : 'assets/route03-custom.png';
             art.panorama = true;
         }
         routeArt.push(art);

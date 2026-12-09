@@ -2,9 +2,11 @@
 <html lang="en">
   <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
     <title>Don't Spill the Coffee! — V0.7</title>
     <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="css/story.css">
+    <link rel="stylesheet" href="css/presentation.css">
   </head>
   <body>
     <section id="cafe" aria-label="Main menu">
@@ -22,19 +24,13 @@
       </div>
     </section>
     <main id="game" hidden>
-      <header>
-        <h1>Don't Spill the Coffee!</h1>
-        <div class="settings">
-          <button id="menuBack">Main menu</button>
-          <button id="motion" title="Change scenery movement and camera shake">Motion: gentle</button>
-          <button id="cupStyle" aria-pressed="true" title="Switch presentation only: Clean 3D or Retro 3D">Cup Style: Clean 3D</button>
-          <button id="environmentLighting" aria-pressed="true" title="Toggle environmental lighting on the cabin and cup">Lighting: on</button>
-          <button id="minimapToggle" aria-pressed="true" aria-controls="minimap" title="Show or hide the journey map">Minimap: on</button>
-          <button id="mute">Sound: on</button>
-          <button id="physicsToggle" aria-controls="physicsMonitor" aria-expanded="false">Physics: off</button>
-          <button id="sloshGuide" aria-pressed="true" title="Cycle Beginner, Standard and Immersive assistance. Independent of camera motion.">Assistance: beginner</button>
-        </div>
-      </header>
+      <nav id="gameHud" aria-label="Game menu">
+        <button id="gamePause" aria-controls="pauseMenu" aria-label="Pause game (Escape or P)">Pause</button>
+        <button id="gameFullscreen" aria-pressed="false">Fullscreen</button>
+        <button id="gameControls" aria-controls="touchDeck" aria-pressed="false">Controls</button>
+      </nav>
+      <div id="playSurface">
+      <div id="viewportBox">
       <p id="cupViewStatus" role="status"></p>
       <div class="stats" aria-live="off">
         <span id="route"></span>
@@ -42,7 +38,7 @@
         <span id="accel"></span>
         <span id="distance"></span>
       </div>
-      <div class="stage">
+      <div id="gameStage" class="stage">
         <canvas id="c" width="900" height="506" aria-label="Coffee cup from the left passenger bench; opposite windows ahead and jeepney front to your left"></canvas>
         <div id="minimapDesktop">
           <aside id="minimap" aria-label="Journey map" hidden>
@@ -64,9 +60,12 @@
           </div>
         </div>
       </div>
+      </div>
+      <div id="guidanceDeck" aria-label="Counterbalance guidance">
       <p id="balanceFeedback" class="balance-feedback" aria-live="off" hidden></p>
       <p id="predictiveWarning" class="predictive-warning" role="status" aria-live="polite" aria-atomic="true" hidden></p>
-      <div class="controls">
+      </div>
+      <div id="touchDeck" class="controls" aria-label="Cup controls">
         <div class="tilt-pad" role="group" aria-label="Four-directional cup balancing">
           <button id="forward" aria-label="Tilt cup away toward opposite bench: W or up arrow">W ↑</button>
           <button id="left" aria-label="Tilt cup left: A or left arrow">← A</button>
@@ -77,7 +76,45 @@
         <span id="controlHelp" class="small">Hold WASD / arrows to adjust; release to hold the angle. Space / Center cup: upright. R retry · P pause · I monitor</span>
       </div>
       <div id="minimapMobile"></div>
-      <div id="routes"></div>
+      <aside id="passengerDialogue" aria-label="Optional passenger dialogue" hidden>
+        <small>From the other bench</small><p id="passengerText"></p>
+      </aside>
+      </div>
+      <section id="pauseMenu" role="dialog" aria-modal="true" aria-labelledby="pauseTitle" hidden>
+        <div class="pause-sheet">
+          <p class="pause-eyebrow">Don't Spill the Coffee!</p>
+          <h2 id="pauseTitle">Paused</h2>
+          <p id="pauseDescription">Your coffee can wait.</p>
+          <div id="pauseHome">
+            <button id="pauseResume">Resume</button>
+            <button id="pauseRestart">Restart Route</button>
+            <button id="pauseSettingsOpen" aria-controls="pauseSettings">Settings</button>
+            <button id="pauseFullscreen" aria-pressed="false">Fullscreen</button>
+            <button id="menuBack">Main Menu</button>
+          </div>
+          <div id="pauseConfirm" hidden>
+            <button id="pauseConfirmYes">Main Menu</button>
+            <button id="pauseConfirmNo">Keep playing</button>
+          </div>
+          <section id="pauseSettings" aria-label="Gameplay settings" hidden>
+            <div class="settings">
+              <button id="motion" title="Change scenery movement and camera shake">Motion: gentle</button>
+              <button id="cupStyle" aria-pressed="true" title="Switch presentation only: Clean 3D or Retro 3D">Cup Style: Clean 3D</button>
+              <button id="environmentLighting" aria-pressed="true">Lighting: on</button>
+              <button id="minimapToggle" aria-pressed="true" aria-controls="minimap">Minimap: on</button>
+              <button id="mute">Sound: on</button>
+              <button id="physicsToggle" aria-controls="physicsMonitor" aria-expanded="false">Physics: off</button>
+              <button id="sloshGuide" aria-pressed="true">Assistance: beginner</button>
+              <button id="passengerToggle" aria-pressed="false">Passenger dialogue: off</button>
+              <button id="pauseControls" aria-pressed="false">On-screen controls: off</button>
+            </div>
+            <p id="pauseHelp">WASD / arrows: adjust cup. Space: center. P: pause or resume. Escape: pause / back. R: restart. I: Physics Monitor.</p>
+            <h3>Routes</h3><div id="routes"></div>
+            <button id="pauseSettingsBack">Back</button>
+          </section>
+          <p id="fullscreenStatus" role="status" aria-live="polite"></p>
+        </div>
+      </section>
       <section id="physicsMonitor" hidden aria-label="Live physics monitor">
         <h2>Physics monitor · Units 1 &amp; 2</h2>
         <p>Live values from the simulation. Press I or use the Physics button to show or hide this panel.</p>
@@ -145,6 +182,47 @@
         <p class="physics-note">X points right, Y up, Z forward. Turning uses signed aₓ = v²κ = ±v²/r and ω = vκ. Effective gravity is (−1.22aₓ, −max(2, g+aᵧ), −1.22aᶻ), with g = 9.81 m/s². Slosh values are angular displacements relative to the cup. Spilling uses the combined slope around a circular rim. Cup dimensions and the 1.22 gain are model approximations; this is not a full fluid simulation. Kinetic energy is per kg.</p>
       </section>
     </main>
+    <section id="storyScene" role="dialog" aria-modal="true" aria-labelledby="storyTitle" hidden>
+      <img id="storyBackground" alt="" aria-hidden="true">
+      <div class="story-shade" aria-hidden="true"></div>
+      <div id="storyShell" class="story-shell">
+        <div class="story-topbar">
+          <span class="story-brand">Don't Spill the Coffee! · A campus coffee story</span>
+          <div class="story-top-actions">
+            <button id="storyTextMode" aria-pressed="false">Text: typewriter</button>
+            <button id="storyMenu">Main menu</button>
+          </div>
+        </div>
+        <div class="story-heading">
+          <p id="storyLabel"></p>
+          <h2 id="storyTitle"><span id="storyTitleText"></span><canvas id="storyTitleBitmap" aria-hidden="true" hidden></canvas></h2>
+          <p id="storyCaption"></p>
+        </div>
+        <div class="story-content">
+          <img id="storyIllustration" hidden alt="">
+          <img id="storyPortraitLeft" class="story-portrait" hidden alt="">
+          <img id="storyPortraitRight" class="story-portrait" hidden alt="">
+          <div class="story-phone" aria-label="Phone conversation">
+            <div class="story-phone-header">
+              <span class="story-avatar" aria-hidden="true">C</span>
+              <div class="story-contact"><b id="storyContact">Crush</b><small><span class="story-active" aria-hidden="true"></span>Active now</small></div>
+              <span class="story-phone-label" aria-hidden="true">Messages</span>
+            </div>
+            <p class="story-timestamp">Today · Before the ride</p>
+            <div id="storyMessages" role="log" aria-label="Conversation history" aria-live="off"></div>
+          </div>
+          <div class="story-dialogue">
+            <div class="story-dialogue-meta"><span id="storySpeaker"></span><span id="storyBeat" aria-label="Dialogue progress"></span></div>
+            <p id="storyText" aria-hidden="true"></p>
+          </div>
+        </div>
+        <div class="story-footer">
+          <p class="story-hint">Enter / Space: reveal, then next · Esc: skip scene sequence<br>Take your time. The ride starts when you're ready.</p>
+          <div class="story-buttons"><button id="storySkip">Skip to driving</button><button id="storyNext">Reveal text</button></div>
+        </div>
+        <p id="storyAnnouncement" class="story-sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
+      </div>
+    </section>
     <!-- Ordered classic scripts preserve direct file:// loading. Keep main last. -->
     <script src="js/config.js"></script>
     <script src="js/state.js"></script>
@@ -169,7 +247,11 @@
     <script src="js/render.js"></script>
     <script src="js/cup3d-bridge.js"></script>
     <script src="js/endings.js"></script>
+    <script src="js/story-data.js"></script>
+    <script src="js/story-heading.js"></script>
+    <script src="js/story.js"></script>
     <script src="js/ui.js"></script>
+    <script src="js/presentation.js"></script>
     <script src="js/main.js"></script>
   </body>
 </html>

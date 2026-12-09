@@ -39,6 +39,7 @@
             el.append(item);
         });
         el.hidden = false;
+        game.story.ending(g, title, dialogue);
     }
     function finish() {
         const lastRoute = game.routes.levels.length - 1;
@@ -59,7 +60,7 @@
             desc += 'Delivery accepted! Next route unlocked.';
         let buttons = [['Retry', () => game.main.start(sim.level)]];
         if (pass && sim.level < lastRoute)
-            buttons.push(['Next route →', () => game.main.start(sim.level + 1)]);
+            buttons.push(['Next route →', () => game.story.enterRoute(sim.level + 1)]);
         let total = game.endings.campaignScore();
         if (total !== null) {
             desc += ` Overall: ${game.endings.percent(total)} (${game.endings.grade(total)}).`;

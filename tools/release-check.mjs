@@ -63,10 +63,12 @@ for (const options of [
     const saved = JSON.stringify(s.save);
     if (options.reduced) assert.equal(s.motion, 2);
     h.nodes.get('menuStart').click(); h.nodes.get('menuActions').children[0].click();
+    if (g.story?.active) { g.story.skip(); g.story.update(.2); }
     assert.equal(JSON.stringify(s.save), saved, 'Start preserves progress');
     g.ui.showCafe();
     if (g.hasProgress()) {
         h.nodes.get('menuContinue').click();
+        if (g.story?.active) { g.story.skip(); g.story.update(.2); }
         if (g.endings.campaignScore() === null) assert.equal(s.level, Math.min(routeCount - 1, s.save.unlocked));
         else assert.equal(h.nodes.get('menuTitle').textContent, 'Journey complete');
     }

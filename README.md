@@ -6,25 +6,42 @@ A first-person physics-based arcade simulation with narrative elements, develope
 
 ## Play locally
 
+**Current presentation checkpoint: `feat/story-mode` (manually approved).**
+Open root `index.html` and select Start Journey → Begin journey for the phone
+opening, narration, title card and chapter introductions. Enter/Space reveals
+then advances; Esc/Skip
+goes to driving. Continue, next-route chapters and the existing View ending flow
+include the story. Optional passenger dialogue is off in Settings by default.
+See [script](docs/story-script.md), [framework/checks/recovery](docs/story-mode.md)
+and [checkpoint checks and recovery](docs/story-presentation-checkpoint.md).
+
+Gameplay now uses an immersive viewport automatically. Use the in-game
+Fullscreen button for native browser fullscreen. Escape opens the pause menu;
+Resume or P resumes. Settings and route selection are in the pause menu.
+Resizing or entering/exiting fullscreen pauses the delivery until resumed.
+The painting/cup/HUD keep their aspect ratio; touch controls respect safe areas.
+See [fullscreen behavior and validation](docs/fullscreen-presentation.md).
+
 No npm packages, build tools or internet connection are required to play.
 
-**Thursday presentation build: select `feat/functional-minimap`.** This branch
+**Presentation build: select `feat/story-mode`.** This branch
 contains the complete game, including approved side-facing gameplay, persistent
 travel momentum, environmental lighting, repaired cabin framing, both cups,
-the functional minimap and map-driven turns/Highway lane changes.
-[Download this branch as a ZIP](https://github.com/sabdullahprince0-stack/dont-spill-the-coffee/archive/refs/heads/feat/functional-minimap.zip),
+the functional minimap, map-driven turns/Highway lane changes, Route 03 panorama,
+story scenes, fullscreen/pause menus and faster cup controls.
+[Download the latest playable ZIP](https://github.com/sabdullahprince0-stack/dont-spill-the-coffee/archive/refs/heads/feat/story-mode.zip),
 extract the entire folder, then open its `index.html`. Alternatively:
 
 ```bash
-git clone --branch feat/functional-minimap --single-branch https://github.com/sabdullahprince0-stack/dont-spill-the-coffee.git
+git clone --branch feat/story-mode --single-branch https://github.com/sabdullahprince0-stack/dont-spill-the-coffee.git
 cd dont-spill-the-coffee
 ```
 
-See [presentation checks, known limitations and safe recovery](docs/presentation-checkpoint.md).
+See [current checks, known limitations and safe recovery](docs/story-presentation-checkpoint.md).
 Optional integrity check (Node required only for development checks):
-`node tools/gameplay-checkpoint-check.mjs docs/presentation-manifest.json`.
-The map and turning implementation is ready for group playtesting; publication
-does not claim a new human playtest approval. `main` remains the older stable game.
+`node tools/gameplay-checkpoint-check.mjs docs/story-presentation-manifest.json`.
+The previous [minimap checkpoint](docs/presentation-checkpoint.md) and its
+manifest remain available at `002764b`. `main` remains the older stable game.
 
 The manually approved Side-facing gameplay checkpoint and safe recovery steps
 are recorded in [stable gameplay checkpoint](docs/stable-gameplay-checkpoint.md).
@@ -32,7 +49,7 @@ When checking out that historical checkpoint, verify its exact runtime/assets wi
 `node tools/gameplay-checkpoint-check.mjs`.
 
 Environmental Lighting (On by default) illuminates the cabin
-and both cups. Toggle it in the header or Settings. Lighting follows scenery
+and both cups. Toggle it in pause Settings. Lighting follows scenery
 travel, uses reduced contrast in Minimal and static route ambience in Still.
 See [visual comparisons, validation and recovery](docs/dynamic-environmental-lighting.md).
 Lighting and the repaired cabin frame have received manual visual approval.
@@ -50,13 +67,23 @@ Open `index.html` in Chrome or Edge, or open the folder in VS Code and use Live 
 | S / Down arrow | Tilt toward you |
 | R | Restart current route |
 | P | Pause / resume |
+| Escape | Pause / back in pause menus; exit fullscreen without resuming |
 | I | Toggle Physics Monitor |
 | Space / Center cup | Smoothly return upright |
-| Assistance button | Cycle Beginner, Standard and Immersive guidance, independently of camera motion |
-| Cup Style button | Switch Clean 3D (default) / Retro 3D; presentation only |
+| Fullscreen button | Enter / exit native browser fullscreen; Resume when ready |
+| Controls button | Show / hide pointer pad (automatic on touch devices) |
+| Pause → Settings | Motion, cup style, lighting, minimap, sound, monitor, assistance, passenger dialogue and routes |
+| Enter / Space in story | Reveal the current line, then advance |
+| Escape / Skip in story | Skip scenes to driving, or return to the ending summary |
 | On-screen direction pad | Four-way touch balancing; two fingers can combine directions |
 
 Sound and motion settings are available in the menu and during gameplay. Gentle, Minimal and Still motion modes do not change the simulation difficulty.
+
+Cup adjustment is now 76.8 degrees/s with a faster gradual return upright.
+Release retains the angle; opposite inputs correct it. Diagonals share the same
+combined speed and the maximum angle remains 1.05 radians. Shorter taps may be
+needed, and faster movement can still excite slosh. See
+[control measurements and warning-window limitations](docs/control-responsiveness.md).
 
 Scenery now retains momentum across driving events: throttle progressively builds
 speed, cruise keeps it, and braking reduces it until another acceleration. Engine
@@ -75,7 +102,7 @@ ignored without altering campaign progress or deleting recovery data. The cabin 
 and exposes more of the original panoramas. See [implementation, exact future
 artwork requirements and regression checks](docs/side-facing-perspective.md).
 
-**Handless 3D and Angle Retention remain the approved presentation and controls. Clean 3D is the default; Retro 3D remains selectable.** Hold WASD/arrows or the touch directions to gradually adjust pitch and roll; release to maintain that angle. Opposite inputs make gradual corrections. Space or **Center cup** smoothly returns upright. Cup Style appears in the header and Settings and changes appearance only. An explicit choice persists through retries/routes and reloads in `coffee-cup-style-v01`; missing/invalid/blocked storage falls back to Clean. Original controls and Original 2D remain retired. Both styles support WebGL and local software 3D fallback. Existing force ranges, liquid damping, spill thresholds and route parameters are unchanged; driving-event selection is now speed-aware.
+**Handless 3D and Angle Retention remain the approved presentation and controls. Clean 3D is the default; Retro 3D remains selectable.** Hold WASD/arrows or the touch directions to gradually adjust pitch and roll; release to maintain that angle. Opposite inputs make gradual corrections. Space or **Center cup** smoothly returns upright. Cup Style appears in pause Settings and changes appearance only. An explicit choice persists through retries/routes and reloads in `coffee-cup-style-v01`; missing/invalid/blocked storage falls back to Clean. Original controls and Original 2D remain retired. Both styles support WebGL and local software 3D fallback. Existing force ranges, liquid damping, spill thresholds and route parameters are unchanged; driving-event selection is now speed-aware.
 
 The complete pre-change game is hash-verified at `.local-review/checkpoints/before-speed-aware-driving/` (118 files). Open its `files/index.html` to recover the previous travel scale and event scheduler. The earlier `.local-review/checkpoints/before-permanent-side-speed/` still includes the Forward/Side comparison and previous cup defaults. Older checkpoints remain intact with original assets, code, docs/tools, hashes, Git status/diff and recovery instructions; no checkpoint commit was made.
 
@@ -117,7 +144,17 @@ strength and event slot. Turning remains independent. This intentionally changes
 natural replays while leaving liquid/spill equations unchanged. See [rendered
 measurements, sequence/challenge differences and manual playtesting](docs/speed-aware-driving.md).
 
-Routes 01 and 02 use `assets/route01-custom.png` and `assets/route02-custom.png`, scaled uniformly behind the jeepney windows with a narrow blended loop overlap created in memory. The supplied PNGs stay unchanged, with no additional scenery tint or mirroring. Route 02 depicts City Traffic in Buhangin, including its painted signage and billboard. The original `assets/street.jpg` and `assets/street-2.jpg` remain their respective fallbacks while a panorama is loading or if it cannot load. Highway Madness and The Final Delivery keep the original Route 05/06 artwork and lighting. Province and Mountain assets remain archived in the repository.
+Routes 01–03 use `assets/route01-custom.png`, `assets/route02-custom.png` and
+`assets/route03-custom.png`, scaled uniformly behind the jeepney windows with a
+narrow blended loop overlap created in memory. The supplied PNGs stay unchanged,
+with no additional scenery tint or mirroring. Route 02 depicts City Traffic in
+Buhangin. Route 03 uses the supplied hand-painted nighttime panorama inspired by
+Davao's Diversion Road, retaining its painted streetlight illumination. Its
+working-tree upload, `assets/route3.png`, is preserved; the canonical Route 03
+file is byte-identical. Original `street.jpg`, `street-2.jpg` and `street-5.jpg`
+remain the respective loading/failure fallbacks. The Final Delivery retains its
+original Route 06 art. All route lighting profiles remain unchanged; Province
+and Mountain assets remain archived. See [Route 03 integration and checks](docs/route03-panorama.md).
 
 ## Routes
 
@@ -125,7 +162,7 @@ Routes 01 and 02 use `assets/route01-custom.png` and `assets/route02-custom.png`
 | --- | --- | ---: |
 | 01 — The Neighborhood | Personalized Filipino neighborhood at dusk | 32 s |
 | 02 — City Traffic | Urban blue hour | 38 s |
-| 03 — Highway Madness | Nighttime expressway (original Route 05) | 48 s |
+| 03 — Highway Madness | Diversion Road-inspired nighttime highway (original Route 05) | 48 s |
 | 04 — The Final Delivery | Nighttime campus district (original Route 06) | 55 s |
 
 Deliver at least 40% of the coffee to pass. Each route starts with a full cup. The game stores the best result for each route locally; failed attempts cannot overwrite a successful best result. Complete all four routes successfully to unlock an ending based on the mean of their best scores.
@@ -164,8 +201,10 @@ The game extends the V0.7 baseline using plain HTML, CSS and ordered classic scr
 | File | Responsibility |
 | --- | --- |
 | `index.html` | Markup, accessible labels, existing DOM IDs and local stylesheet/script links |
-| `assets/` | Approved artwork, Route 01/02 custom panoramas, HUD metadata and licensed audio in `audio/jeepney/` |
-| `css/styles.css` | All styles, including responsive layout |
+| `assets/` | Approved artwork, Route 01–03 custom panoramas, HUD metadata and licensed audio in `audio/jeepney/` |
+| `css/styles.css` | Base game styles, including responsive layout |
+| `css/story.css` | Story layout, native UI typography and responsive bitmap heading sizes |
+| `css/presentation.css` | Immersive viewport, pause/settings dialog, touch layouts and safe areas |
 | `js/config.js` | Namespace, physical/model constants, motion modes and clamp helper |
 | `js/state.js` | Shared state, preferences, save migration and progress persistence |
 | `js/assets.js` | Base images, readiness and embedded HUD glyph metadata |
@@ -183,7 +222,9 @@ The game extends the V0.7 baseline using plain HTML, CSS and ordered classic scr
 | `js/cup3d-bridge.js` | Presentation-only style toggle/cache, shared cup/ghost projection, read-only state mapping, spills and renderer-failure status |
 | `js/render.js` | Canvas scenery, 3D composition, current alignment and separate warning displays, raster HUD lettering |
 | `js/endings.js` | Grade thresholds, precise campaign average, results and dialogue |
+| `js/story-data.js`, `js/story.js`, `js/story-heading.js` | Story script/player and accessible headings drawn with the original HUD glyph renderer |
 | `js/ui.js` | Menus, route buttons, settings, monitor and input wiring |
+| `js/presentation.js` | Uniform viewport fit, pause/focus management and user-activated native fullscreen |
 | `js/main.js` | Initialization, route reset and animation loop |
 | `tools/` | Development-only browser, scenery and physics checks using Node built-ins |
 
@@ -192,16 +233,22 @@ Route-specific image creation stays with its route mapping. Droplet spawn positi
 Optional development checks (Node 24 and Git; neither is needed to play):
 
 ```bash
-node tools/lighting-check.mjs
-node tools/cabin-frame-check.mjs
-node tools/cabin-frame-review.mjs
+node tools/gameplay-checkpoint-check.mjs docs/story-presentation-manifest.json
 node tools/release-check.mjs
-node tools/immersive-audio-review.mjs
+node tools/story-check.mjs
+node tools/fullscreen-check.mjs
+node tools/control-responsiveness-check.mjs
+node tools/story-review.mjs
+node tools/fullscreen-review.mjs
+node tools/control-responsiveness-review.mjs
 ```
 
-These are the lighting branch's current regression commands. The approved
-persistent-travel checks and exact gameplay-manifest checker remain available
-at the stable gameplay checkpoint. The
+The integrity check works in an extracted ZIP without Git or review snapshots.
+The replay checks require the repository history. Browser comparisons require
+Chrome at the path in each tool; fullscreen and controls comparisons also use
+the preserved local before-layout snapshots. A standalone extracted build can
+be browser-checked with `node tools/control-responsiveness-review.mjs --build <folder>`.
+Generated evidence stays in ignored `.local-review/` folders. The
 remaining tools below document earlier feature boundaries and may expect retired
 Forward/Retro defaults or older renderer/audio hashes; run them against their
 recorded checkpoints when reproducing historical results.
@@ -276,6 +323,6 @@ manual playtesting; see [maneuvers, measurements and recovery](docs/map-driven-t
 
 ## Credits and asset use
 
-College Physics group project. Final member names and responsibilities should be filled in by the team based on actual contributions. The current visuals were created with AI image-generation assistance under the project's art direction; programming also used AI assistance. The HUD uses rasterized Hogfish DEMO lettering. Confirm typography licensing and review storefront branding before public distribution. No project license is asserted here; agree on one with the group before granting reuse rights.
+College Physics group project. Final member names and responsibilities should be filled in by the team based on actual contributions. The project has used AI image-generation assistance under its art direction; programming also used AI assistance. The supplied hand-painted Route 03 panorama is preserved without regeneration or image editing. The HUD uses rasterized Hogfish DEMO lettering. Confirm typography licensing and review storefront branding before public distribution. No project license is asserted here; agree on one with the group before granting reuse rights.
 
 Jeepney ambience: “250802_084244_PH_Jeepney_sounds” by kevp888 (Kevin Luce), [Freesound](https://freesound.org/people/kevp888/sounds/832290/), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Excerpted, filtered, gain-adjusted, resampled, loop-crossfaded and encoded; no endorsement implied. See [audio credits and exact source metadata](assets/audio/jeepney/CREDITS.md). Unverified idle and candidate event recordings remain local and excluded.

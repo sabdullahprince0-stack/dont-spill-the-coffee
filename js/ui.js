@@ -34,25 +34,12 @@
             b.textContent = `${i + 1}. ${l[0]}${sim.save.best[i] != null ? ' · ' + game.endings.grade(sim.save.best[i]) : ''}`;
             b.disabled = i > sim.save.unlocked;
             b.className = i === sim.level ? 'active' : '';
-            b.onclick = () => game.main.start(i);
+            b.onclick = () => game.story.enterRoute(i);
             $('routes').append(b);
         });
     }
     function pause() {
-        if (sim.state === 'play') {
-            sim.state = 'pause';
-            game.ui.panel('PAUSED', 'Your coffee can wait.', [['Resume', () => {
-                        sim.state = 'play';
-                        $('panel').hidden = true;
-                        clearInputs();
-                    }
-                ], ['Restart', () => game.main.start(sim.level)], ['Main menu', game.ui.showCafe]]);
-        }
-        else if (sim.state === 'pause') {
-            sim.state = 'play';
-            $('panel').hidden = true;
-            clearInputs();
-        }
+        game.presentation.togglePause();
     }
     function updatePhysics() {
         if (!sim.monitorOn)
@@ -123,7 +110,9 @@
         $('menuActions').firstElementChild?.focus();
     }
     function showCafe() {
+        game.story.cancel();
         sim.state = 'menu';
+        game.presentation.leave();
         clearInputs();
         $('game').hidden = true;
         $('panel').hidden = true;
@@ -170,6 +159,10 @@
                     game.minimap.setEnabled(!game.minimap.enabled);
                     game.ui.cafeSettings();
                 }
+            ], [`Passenger dialogue: ${game.story.passengerEnabled ? 'on' : 'off'}`, () => {
+                    game.story.togglePassenger();
+                    game.ui.cafeSettings();
+                }
             ], ['Back', game.ui.closeCafeDialog]]);
     }
     function cycleAssistance() {
@@ -198,16 +191,19 @@
         updateGuide();
         $('physicsToggle').onclick = game.ui.togglePhysics;
         window.addEventListener('keydown', e => {
+            if (game.presentation.handleKey(e)) return;
+            if (game.story.handleKey(e)) return;
             let k = e.key.toLowerCase();
             if (sim.state === 'menu') {
                 if (k === 'escape' && !$('cafe-dialog').hidden)
                     game.ui.closeCafeDialog();
                 return;
             }
-            if (['a', 'd', 'w', 's', 'arrowleft', 'arrowright', 'arrowup', 'arrowdown', ' '].includes(k))
+            const buttonSpace = k === ' ' && e.target?.closest?.('button');
+            if (sim.state === 'play' && !buttonSpace && ['a', 'd', 'w', 's', 'arrowleft', 'arrowright', 'arrowup', 'arrowdown', ' '].includes(k))
                 e.preventDefault();
-            if (inputBindings[k]) { heldKeys.add(k); syncInput(inputBindings[k]); }
-            if (!e.repeat && k === ' ') game.cupControls.center();
+            if (inputBindings[k] && sim.state === 'play') { heldKeys.add(k); syncInput(inputBindings[k]); }
+            if (!e.repeat && k === ' ' && sim.state === 'play' && !buttonSpace) game.cupControls.center();
             if (!e.repeat && k === 'r' && sim.state !== 'menu')
                 game.main.start(sim.level);
             if (!e.repeat && k === 'p')
@@ -216,18 +212,22 @@
                 game.ui.togglePhysics();
         });
         window.addEventListener('keyup', e => {
+            if (game.story.active) return;
             let k = e.key.toLowerCase();
             if (inputBindings[k]) { heldKeys.delete(k); syncInput(inputBindings[k]); }
         });
         window.addEventListener('blur', () => {
+            game.story.focusChanged(false);
             clearInputs();
             if (sim.state === 'play')
                 game.ui.pause();
         });
+        window.addEventListener('focus', () => game.story.focusChanged(true));
         for (let [id, k] of [['left', 'left'], ['right', 'right'], ['forward', 'forward'], ['backward', 'backward']]) {
             let b = $(id);
             b.onpointerdown = e => {
                 e.preventDefault();
+                if (sim.state !== 'play') return;
                 b.setPointerCapture(e.pointerId);
                 pointers.set(e.pointerId, k);
                 syncInput(k);
@@ -249,24 +249,22 @@
         };
         $('menuStart').onclick = () => game.ui.cafePanel('One coffee. One crush.', 'Get the coffee to campus with at least 40% remaining. ' +
             'Hold WASD or arrows to adjust the cup; release to keep its angle. Opposite inputs correct it. Space or Center cup smoothly returns upright.' +
-            ' The front is to your left: use A/D for throttle/braking and W/S for turns. Four routes await.\nStarting at Route 1 does not erase your records.', [['Begin journey', () => game.main.start(0)], ['Back', game.ui.closeCafeDialog]]);
+            ' The front is to your left: use A/D for throttle/braking and W/S for turns. Four routes await.\nStarting at Route 1 does not erase your records.', [['Begin journey', () => game.story.enterRoute(0, true)], ['Back', game.ui.closeCafeDialog]]);
         $('menuContinue').onclick = () => {
             if (game.endings.campaignScore() === null) {
-                game.main.start(clamp(sim.save.unlocked, 0, game.routes.levels.length - 1));
+                game.story.enterRoute(clamp(sim.save.unlocked, 0, game.routes.levels.length - 1));
                 return;
             }
             game.ui.cafePanel('Journey complete', `Overall delivery: ${game.endings.percent(game.endings.campaignScore())} · Grade ${game.endings.grade(game.endings.campaignScore())}. Replay any route to improve your ending.`, [['View ending', () => {
                         game.main.start(game.routes.levels.length - 1);
                         game.endings.showEnding();
                     }
-                ], ['Continue journey', () => game.main.start(game.routes.levels.length - 1)], ['Back', game.ui.closeCafeDialog]]);
+                ], ['Continue journey', () => game.story.enterRoute(game.routes.levels.length - 1)], ['Back', game.ui.closeCafeDialog]]);
         };
         $('menuSettings').onclick = game.ui.cafeSettings;
         $('menuCredits').onclick = () => game.ui.cafePanel('Credits', "Don't Spill the Coffee!\nConcept, art direction and playtesting: game creator\nIllustrations and programming assistance: ChatGPT\nTypography: Hogfish DEMO (license pending)\nJeepney ambience: 250802_084244_PH_Jeepney_sounds by kevp888 (Kevin Luce), Freesound.\nhttps://freesound.org/people/kevp888/sounds/832290/\nCC BY 4.0: https://creativecommons.org/licenses/by/4.0/\nChanges: excerpts, resampling, filtering, gain adjustment, circular crossfades and Ogg encoding. No endorsement implied.\nMade for the love of coffee, physics and the Filipino commute.", [['Back', game.ui.closeCafeDialog]]);
         $('menuBack').onclick = () => {
-            if (sim.state === 'play')
-                game.ui.pause();
-            game.ui.cafeReturn();
+            game.presentation.confirmMainMenu();
         };
         $('cafe-dialog').addEventListener('keydown', e => {
             if (e.key !== 'Tab')

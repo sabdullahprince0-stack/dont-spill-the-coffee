@@ -68,7 +68,13 @@
         }
     }
     const spriteW = 460, spriteH = 460 * 1312 / 1199, originX = -210, originY = -245;
-    function text(s, a, b, size = 18, color = '#ebdab9', align = 'left') {
+    function textWidth(s, size = 18) {
+        return [...String(s).toUpperCase()].reduce((n, ch) => n + (game.assets.glyphs[ch]?.[4] || 18) * size / 64, 0);
+    }
+    // Story headings share these exact glyph placements on their own canvas.
+    // Existing HUD callers keep the gameplay context and all original defaults.
+    function text(s, a, b, size = 18, color = '#ebdab9', align = 'left', context = x) {
+        const x = context;
         s = String(s).toUpperCase();
         let scale = size / 64;
         let width = [...s].reduce((n, ch) => n + (game.assets.glyphs[ch]?.[4] || 18) * scale, 0);
@@ -233,6 +239,8 @@
     }
     function drawDrops(farSide) { game.cup3dBridge.drawDrops(x,farSide); }
     function draw() {
+        // Cutscenes and the menu own presentation; keep the hidden 3D view cached.
+        if (sim.state === 'story' || $('game').hidden) return;
         x.clearRect(0, 0, CW, CH);
         x.fillStyle = '#211b17';
         x.fillRect(0, 0, CW, CH);
@@ -308,7 +316,7 @@
         const lateral = Math.abs(wave.x) < .05 ? '' : wave.x > 0 ? 'RIGHT' : 'LEFT';
         const longitudinal = Math.abs(wave.z) < .05 ? '' : wave.z > 0 ? 'AWAY' : 'TOWARD YOU';
         game.render.text('COFFEE: ' + ([lateral, longitudinal].filter(Boolean).join(' / ') || 'CENTER'), 450, CH - 39, 12, undefined, 'center');
-        game.render.text('TO CAMPUS', 875, CH - 78, 18, undefined, 'right');
+        game.render.text(sim.level === 3 ? 'TO CAMPUS' : 'NEXT STOP', 875, CH - 78, 18, undefined, 'right');
         game.render.text(`${Math.max(0, Math.ceil(game.routes.levels[sim.level][1] - sim.t))} S LEFT`, 875, CH - 53, 26, undefined, 'right');
         let progress = clamp(sim.t / game.routes.levels[sim.level][1], 0, 1);
         x.strokeStyle = '#e0c6a0';
@@ -342,6 +350,7 @@
         resetScenery,
         updateScenery,
         text,
+        textWidth,
         cupPoint,
         drawStreet,
         drawCup,

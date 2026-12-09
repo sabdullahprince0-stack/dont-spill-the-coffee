@@ -1,0 +1,76 @@
+/* Screen-sized shell. The original game canvas is fitted, never cropped or resized. */
+body:has(#game:not([hidden])) { overflow:hidden; background:#100d0b }
+#game, #game:has(#physicsMonitor:not([hidden])) { position:fixed; inset:0; width:100%; height:100vh; height:100dvh; margin:0; padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); background:#100d0b; isolation:isolate }
+#playSurface { position:relative; width:100%; height:100%; min-width:0; min-height:0; display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr) 64px }
+#viewportBox { position:relative; grid-area:1/1; display:grid; place-items:center; min-width:0; min-height:0; overflow:hidden }
+#gameStage { flex:none; border:0; aspect-ratio:900/506; margin:0; --hud-scale:1 }
+#gameStage #c { width:100%; height:100%; object-fit:contain }
+#cupViewStatus:empty { display:none }
+#cupViewStatus { position:absolute; z-index:4; bottom:15%; left:10%; right:10%; margin:0; background:#211913ee }
+#gameHud { position:absolute; z-index:6; top:calc(env(safe-area-inset-top) + 8px); left:calc(50% + (env(safe-area-inset-left) - env(safe-area-inset-right))/2); transform:translateX(-50%); display:flex; flex-wrap:wrap; justify-content:center; gap:6px; width:max-content; max-width:calc(100% - env(safe-area-inset-left) - env(safe-area-inset-right) - 16px) }
+#gameHud button { min-height:44px; padding:8px 13px; border-radius:8px; background:#211913d9; font:500 13px/1.3 var(--story-ui); touch-action:manipulation }
+#game button:focus-visible { outline:2px solid #e0c394; outline-offset:3px }
+#touchDeck { display:none; margin:0; padding:10px; justify-content:center; flex-direction:column; gap:12px; z-index:5 }
+#game #controlHelp { display:none }
+#game #touchDeck button { min-width:44px; min-height:48px; border-radius:9px; font:500 14px/1.3 var(--story-ui); background:#211913e6 }
+#game #centerCup { font-size:12px; max-width:112px; touch-action:manipulation }
+#game[data-controls=true] #playSurface { grid-template-columns:160px minmax(0,1fr) 160px }
+#game[data-controls=true] #viewportBox { grid-area:1/2 }
+#game[data-controls=true] #touchDeck { display:flex; grid-area:1/1; align-self:center }
+#game[data-controls=true] .tilt-pad { grid-template-columns:repeat(3,44px); grid-template-rows:repeat(2,48px); gap:4px }
+#game[data-controls=true] #forward { grid-area:1/2 }
+#game[data-controls=true] #left { grid-area:2/1 }
+#game[data-controls=true] #backward { grid-area:2/2 }
+#game[data-controls=true] #right { grid-area:2/3 }
+#guidanceDeck { position:relative; z-index:3; grid-area:2/1/3/-1; width:min(900px,calc(100% - 24px)); min-height:64px; padding:5px 0; justify-self:center; pointer-events:none }
+#game #balanceFeedback, #game #predictiveWarning { min-height:1.4em; margin:0; padding:3px 7px; font-size:clamp(11px,1vw,15px); line-height:1.4; background:#211913db; border-radius:5px }
+#game #predictiveWarning { margin-top:3px }
+#passengerDialogue { position:absolute; left:25%; right:25%; top:15%; z-index:3; margin:0; padding:6px 10px; background:#211913dd; border:0; border-radius:8px }
+#game #minimapDesktop { width:14%; max-width:none; min-width:0 }
+#game #minimapCanvas { height:calc(96px*var(--hud-scale,1)) }
+#game .minimap-title, #game .minimap-key, #game .minimap-progress { font-size:clamp(9px,calc(10px*var(--hud-scale,1)),22px) }
+#game #minimapMobile { position:absolute; left:calc(var(--stage-left,0px) + var(--stage-width,100vw)*.022); top:calc(var(--stage-top,0px) + var(--stage-height,100vh)*.60); width:clamp(104px,14vw,150px); margin:0; z-index:3 }
+#game #minimapMobile #minimap { display:block; padding:4px }
+#game #minimapMobile #minimapCanvas { height:90px }
+#game #minimapMobile .minimap-route { display:none }
+#game #minimapMobile .minimap-title, #game #minimapMobile .minimap-key, #game #minimapMobile .minimap-progress { font-size:10px }
+#game #physicsMonitor { position:absolute; z-index:8; right:max(12px,env(safe-area-inset-right)); bottom:max(12px,env(safe-area-inset-bottom)); width:min(600px,calc(100% - 24px)); max-height:45%; overflow:auto; margin:0; padding:16px; background:#211913f5; border:1px solid #82705a; border-radius:10px }
+#game #panel { z-index:8 }
+#game #panel .sheet { font-family:var(--story-ui) }
+#game #panel .sheet button { min-height:44px; font-size:13px; touch-action:manipulation }
+#pauseMenu { position:absolute; inset:0; z-index:20; padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left)); display:grid; place-items:center; background:#100d0bd9; overflow:auto; font-family:var(--story-ui) }
+.pause-sheet { width:min(560px,100%); max-height:100%; overflow:auto; padding:clamp(20px,4vw,32px); background:#292019f5; border:1px solid #8e7350; border-radius:14px; box-shadow:0 18px 60px #0008 }
+.pause-eyebrow { margin:0 0 10px; font-size:12px; color:#d6b57b; letter-spacing:.04em }
+#pauseTitle { margin:0; font-size:30px; line-height:1.2; font-weight:600 }
+#pauseDescription, #pauseHelp { font-size:14px; line-height:1.6; color:#c8b99f }
+#pauseHome, #pauseConfirm { display:grid; gap:10px }
+#pauseMenu button { width:100%; min-height:46px; border-radius:7px; padding:11px 14px; font:500 14px/1.4 var(--story-ui); text-align:left; touch-action:manipulation }
+#pauseResume { background:#e0c394; color:#241b12 }
+#pauseSettings .settings { display:grid; grid-template-columns:1fr 1fr; gap:8px }
+#pauseMenu #pauseSettings .settings button { border:1px solid #82705a; padding:11px 14px; background:#21191355 }
+#pauseMenu #routes { margin:0 0 12px; display:grid; grid-template-columns:1fr 1fr; gap:8px }
+#pauseMenu #routes button { white-space:normal; font-size:12px }
+#pauseSettings h3 { font-size:14px; font-weight:600; margin-top:22px }
+#fullscreenStatus { font-size:13px; color:#d6b57b; line-height:1.5; margin:12px 0 0 }
+#fullscreenStatus:empty { display:none }
+/* Portrait keeps the entire landscape painting, with controls/map in its spare space. */
+#game[data-layout=portrait] #playSurface { grid-template-columns:1fr 1fr; grid-template-rows:minmax(0,1fr) auto auto; gap:10px; padding:60px 12px 12px }
+#game[data-layout=portrait] #viewportBox { grid-area:1/1/2/3; margin-inline:-12px }
+#game[data-layout=portrait] #guidanceDeck { position:static; grid-area:2/1/3/3; width:100%; min-height:72px }
+#game[data-layout=portrait] #touchDeck { grid-area:3/1; padding:0; flex-direction:row; flex-wrap:wrap; gap:8px; align-self:center }
+#game[data-layout=portrait] #minimapMobile { display:block; position:static; grid-area:3/2; width:100%; max-width:180px; align-self:center; justify-self:center }
+#game[data-layout=portrait] #minimapMobile #minimapCanvas { height:106px }
+#game[data-layout=portrait] #minimapMobile .minimap-route { display:block; font-size:11px }
+#game[data-layout=portrait] #guidanceDeck p { font-size:12px }
+#game[data-layout=portrait] #passengerDialogue { top:65px; left:12px; right:12px }
+#game[data-layout=touch-landscape] #playSurface { grid-template-columns:160px minmax(0,1fr) 154px; grid-template-rows:minmax(0,1fr) }
+#game[data-layout=touch-landscape] #viewportBox { grid-area:1/2 }
+#game[data-layout=touch-landscape] #gameHud { left:auto; right:calc(env(safe-area-inset-right) + 6px); top:calc(env(safe-area-inset-top) + 6px); transform:none; width:142px; display:grid; grid-template-columns:1fr 1fr }
+#game[data-layout=touch-landscape] #gameHud button { font-size:11px; padding:6px; min-height:44px }
+#game[data-layout=touch-landscape] #gameControls { display:none }
+#game[data-layout=touch-landscape] #minimapMobile { left:auto; right:8px; top:64px; width:138px }
+#game[data-layout=touch-landscape] #minimapMobile #minimapCanvas { height:64px }
+#game[data-layout=touch-landscape] #guidanceDeck { position:absolute; left:auto; right:8px; top:auto; bottom:10px; width:138px; min-height:0; padding:0 }
+#game[data-layout=touch-landscape] #guidanceDeck p { font-size:10px }
+@media(max-width:400px) { #pauseSettings .settings, #pauseMenu #routes { grid-template-columns:1fr } }
+@media(max-height:360px) { #game[data-layout=touch-landscape] #minimapMobile #minimapCanvas { height:48px } }
