@@ -382,3 +382,9 @@ body:has(#game:not([hidden]) #physicsMonitor:not([hidden])) {
 .controls .small {
   text-align: center;
 }
+
+/* Menu buttons (menu-v3.jpg) */
+#menuStart    { left:3.8%; top:49%;   width:25.5%; height:8.8% }
+#menuContinue { left:3.8%; top:59.2%; width:25.5%; height:8.8% }
+#menuSettings { left:3.8%; top:70%;   width:25.5%; height:8.8% }
+#menuCredits  { left:3.8%; top:81.7%; width:25.5%; height:8.8% }
