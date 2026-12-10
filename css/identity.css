@@ -1,0 +1,65 @@
+/* Shared presentation tokens, sampled from the approved menu and warm HUD.
+   Artwork, canvas HUD, minimap, cup and semantic warning colors stay intact. */
+:root {
+  --coffee-ui:var(--story-ui,system-ui,-apple-system,"Segoe UI",sans-serif);
+  --coffee-espresso:#211b15;
+  --coffee-ink:#100d0b;
+  --coffee-caramel:#a77342;
+  --coffee-cream:#f0dcb8;
+  --coffee-muted:#d4bfa0;
+  --coffee-border:#90613b;
+  --coffee-focus:#f0dcb8;
+  --coffee-hover:#3c2f24;
+  --coffee-primary:#e0c394;
+  --coffee-primary-hover:#f1d8ad;
+  --coffee-panel:linear-gradient(110deg,#211913f5,#31251bf5);
+  --coffee-button:#211913e6;
+  --coffee-radius:4px;
+  --coffee-gap:8px;
+}
+
+/* Keep each screen's composition and text scale; share its material treatment. */
+#cafe-dialog .sheet, #game #panel .sheet, .pause-sheet {
+  background:var(--coffee-panel);
+  border-color:var(--coffee-border);
+  border-radius:var(--coffee-radius);
+  color:var(--coffee-cream);
+  font-family:var(--coffee-ui);
+}
+.story-dialogue { background:var(--coffee-panel); border-color:var(--coffee-border); border-radius:0 0 var(--coffee-radius) var(--coffee-radius) }
+#cafe-dialog .sheet p, #game #panel .sheet p, #pauseDescription, #pauseHelp, #storyCaption, .story-hint { color:var(--coffee-muted) }
+#cafe-dialog .sheet p, #game #panel .sheet p, #pauseDescription, #pauseHelp,
+#game #balanceFeedback, #game #predictiveWarning, #cupViewStatus, #physicsMonitor { font-family:var(--coffee-ui) }
+
+#cafe-dialog button, #game #panel button, #pauseMenu button, #storyScene button,
+#gameHud button, #game #touchDeck button {
+  color:var(--coffee-cream);
+  background:var(--coffee-button);
+  border:1px solid var(--coffee-border);
+  border-radius:var(--coffee-radius);
+}
+#pauseMenu #pauseSettings .settings button { border-color:var(--coffee-border); background:var(--coffee-button) }
+#pauseMenu #pauseResume, #storyScene #storyNext { color:var(--coffee-espresso); background:var(--coffee-primary); border-color:var(--coffee-primary) }
+#pauseHome, #pauseConfirm, .story-buttons, .story-top-actions { gap:var(--coffee-gap) }
+
+#cafe-dialog button:hover, #game #panel button:hover, #pauseMenu button:hover,
+#storyScene button:hover, #gameHud button:hover, #game #touchDeck button:hover { background:var(--coffee-hover) }
+#pauseMenu #pauseResume:hover, #pauseMenu #pauseResume:focus-visible, #storyScene #storyNext:hover,
+#storyScene #storyNext:focus-visible { background:var(--coffee-primary-hover) }
+#cafe-dialog button:focus-visible, #game #panel button:focus-visible,
+#pauseMenu button:focus-visible, #storyScene button:focus-visible,
+#gameHud button:focus-visible, #game #touchDeck button:focus-visible,
+#canvaTouchActions button:focus-visible { outline:2px solid var(--coffee-focus); outline-offset:3px }
+#pauseMenu #routes button.active { border-color:var(--coffee-caramel); color:var(--coffee-cream) }
+.panel-hogfish { pointer-events:none }
+.panel-hogfish[data-kind=compact-action] { font-size:1em }
+#canvaTouchActions button[data-selected=true] { color:var(--coffee-ink) }
+#game #touchDeck .tilt-pad button { padding-inline:3px; white-space:nowrap }
+
+/* Results are dialogs, so their available space follows the viewport rather
+   than the uniformly fitted painting. Long endings scroll inside the sheet. */
+#game #panel { position:fixed; inset:0; z-index:15; overflow:auto; padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left)) }
+#game #panel .sheet { max-height:calc(100dvh - 24px); overflow:auto }
+#game #panel #endingScores { grid-template-columns:repeat(2,minmax(0,1fr)) }
+#game #panel #endingScores span { white-space:normal }
+#physicsMonitor { border-color:var(--coffee-border); border-radius:var(--coffee-radius) }

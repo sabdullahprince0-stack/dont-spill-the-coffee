@@ -4,6 +4,7 @@
     const sim = game.state;
     const $ = id => document.getElementById(id);
     function start(i) {
+        game.story.cancel();
         $('cafe').hidden = true;
         $('cafe-dialog').hidden = true;
         $('game').hidden = false;
@@ -23,19 +24,26 @@
         sim.chain = null;
         sim.event = null;
         sim.bumpEvent = null;
+        game.drivingEvents.reset(sim);
         sim.next = 2;
         sim.drops = [];
         sim.lastSpill = 0;
+        game.turns.reset(sim);
         game.render.resetScenery();
         game.counterbalance.reset();
+        game.story.routeStarted();
         sim.state = 'play';
         game.ui.clearInputs();
         $('panel').hidden = true;
         game.ui.routes();
         game.audio.reset();
         game.audio.unlock();
+        resetFrameClock();
+        game.presentation.enter();
     }
     let last = performance.now(), acc = 0;
+    // Discard paused wall time, never change the fixed-step gameplay integrator.
+    function resetFrameClock() { last = performance.now(); acc = 0; }
     function loop(now) {
         let dt = Math.min(.05, (now - last) / 1000);
         last = now;
@@ -48,6 +56,7 @@
         }
         game.audio.update(dt);
         game.render.draw();
+        game.story.update(dt);
         sim.monitorClock += dt;
         if (sim.monitorClock >= .1) {
             sim.monitorClock = 0;
@@ -56,7 +65,8 @@
         requestAnimationFrame(loop);
     }
     game.main = {
-        start
+        start,
+        resetFrameClock
     };
     game.ui.bindControls();
     game.ui.updateMotion();

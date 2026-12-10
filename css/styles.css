@@ -14,7 +14,7 @@ body {
   place-items:center
 }
 main {
-  width:min(1200px,100vw,calc((100dvh - 180px)*1.779));
+  width:min(1200px,100vw,calc((100dvh - 240px)*1.779));
   padding:8px 0
 }
 header {
@@ -277,7 +277,8 @@ canvas {
   font-size:12px
 }
 #cafe .sheet p {
-  white-space:pre-line
+  white-space:pre-line;
+  overflow-wrap:anywhere
 }
 #cafe .sheet button {
   touch-action:manipulation
@@ -382,9 +383,59 @@ body:has(#game:not([hidden]) #physicsMonitor:not([hidden])) {
 .controls .small {
   text-align: center;
 }
-
-/* Menu buttons (menu-v3.jpg) */
-#menuStart    { left:3.8%; top:49%;   width:25.5%; height:8.8% }
-#menuContinue { left:3.8%; top:59.2%; width:25.5%; height:8.8% }
-#menuSettings { left:3.8%; top:70%;   width:25.5%; height:8.8% }
-#menuCredits  { left:3.8%; top:81.7%; width:25.5%; height:8.8% }
+.balance-feedback {
+  margin:6px 12px 0;
+  font:12px/1.4 Georgia,serif;
+  text-align:center;
+  min-height:3em;
+  color:#ead780;
+  overflow-wrap:anywhere
+}
+.balance-feedback[hidden] { display:block!important; visibility:hidden }
+#cupViewStatus { margin:0 12px; font-size:12px }
+#cupStyle { border:0; padding:5px; font-size:12px; white-space:nowrap }
+.predictive-warning {
+  margin:0 12px 4px;
+  min-height:3.5em;
+  padding:3px 6px;
+  border:1px dashed #aab2c6;
+  color:#cbd1df;
+  font:12px/1.3 Georgia,serif;
+  text-align:center
+}
+.predictive-warning[hidden] { display:block!important; visibility:hidden }
+/* A separate, unlit HUD layer. The desktop inset stays on the left cabin trim;
+   small/short screens use a full-size strip below the existing touch controls. */
+#minimapToggle { border:0; padding:5px; font-size:12px }
+#minimapDesktop { position:absolute; left:2.2%; bottom:19%; width:14%; max-width:150px; min-width:104px; pointer-events:none }
+#minimap { margin:0; padding:4px; background:#292118f2; border:1px solid #8d7759; color:#ead7b4; pointer-events:none }
+#minimap[hidden] { display:none }
+#minimapCanvas { width:100%; height:96px; touch-action:auto; background:#352d22 }
+.minimap-title { margin:3px 0; font-size:10px; letter-spacing:.08em; text-transform:uppercase }
+.minimap-route { display:none; margin:4px 0; font-size:12px }
+.minimap-progress { display:flex; justify-content:space-between; gap:3px; margin:3px 0; font-size:10px; white-space:nowrap }
+.minimap-progress span:first-child { color:#fff0cf }
+.minimap-progress span:last-child { color:#c6af8e }
+.minimap-key { margin:3px 0 0; font-size:10px; color:#c6af8e; white-space:nowrap }
+.minimap-jeep { color:#fff0cf }
+.minimap-stop { color:#e2c59b; margin-left:6px }
+#minimapMobile { display:none }
+#minimapDesktop[hidden], #minimapMobile[hidden] { display:none }
+@media(max-width:800px), (max-height:650px) {
+  #minimapDesktop { display:none }
+  #minimapMobile { display:block; margin:8px 12px }
+  #minimapMobile:empty { display:none }
+  #minimapMobile #minimap { display:grid; grid-template-columns:minmax(120px,42%) 1fr; gap:10px; align-items:center; padding:6px }
+  #minimapMobile #minimap[hidden] { display:none }
+  #minimapMobile #minimapCanvas { height:104px }
+  #minimapMobile .minimap-title { font-size:11px }
+  #minimapMobile .minimap-route { display:block }
+  #minimapMobile .minimap-progress { font-size:12px; flex-wrap:wrap; gap:4px 10px }
+  #minimapMobile .minimap-key { font-size:11px }
+}
+#controlHelp { max-width:340px; line-height:1.35 }
+#centerCup { padding:8px; flex-shrink:0 }
+@media(max-width:430px) {
+  .controls { flex-wrap:wrap }
+  #controlHelp { flex-basis:100%; max-width:none }
+}

@@ -109,6 +109,8 @@ console.log(`PASS: ${checked} independent 54-step forecasts match real cup/slosh
     guide.evaluate(); guide.update(.05); g.render.drawSloshGuide();
     assert.equal(JSON.stringify(s), before); assert.equal(h.randomCalls(), rng);
     h.nodes.get('sloshGuide').click();
+    assert.equal(guide.mode, 'standard');
+    h.nodes.get('sloshGuide').click();
     assert.equal(guide.enabled, false); assert.equal(h.nodes.get('sloshGuide').attrs['aria-pressed'], 'false');
     assert.equal(h.storage.get('coffee-counterbalance-v01'), 'off');
     assert.equal(model({ storage: Object.fromEntries(h.storage) }).g.counterbalance.enabled, false, 'off survives reload');
@@ -118,12 +120,13 @@ console.log(`PASS: ${checked} independent 54-step forecasts match real cup/slosh
 }
 console.log('PASS: deadband, confirmation, reversal, no rapid flicker, restart, default-on, persistent opt-out, menu setting and blocked storage.');
 
-// Exercise changing real event envelopes: a simple simulated player follows
-// each cue with a 150 ms tap and at least 150 ms release, never perfect control.
+// Preserve the historical Original-control oracle: 150 ms taps followed by
+// 150 ms release. Retention's adjust-and-hold policy is measured separately in
+// angle-retention-check; the angular/forecast checks above use the active mode.
 for (let level = 0; level < routeCount; level++) {
     const deliveries = [];
     for (const guided of [false, true]) {
-        const { g, s } = model({ seed: 123 });
+        const { g, s } = model({ seed: 123, controlMode: 'original' });
         g.main.start(level);
         let remaining = 0, tap = '';
         while (s.state === 'play') {
@@ -139,7 +142,7 @@ for (let level = 0; level < routeCount; level++) {
     assert.ok(deliveries[1] > deliveries[0], 'guided taps preserve more coffee on changing route ' + (level + 1));
     assert.ok(deliveries[1] >= .4, 'simulated guided tap policy passes route ' + (level + 1));
 }
-console.log('PASS: simulated brief taps following the cues improve delivery on all four seeded routes; this is not a human playtest.');
+console.log('PASS: Original-control brief taps following cues improve delivery on all four seeded routes; this is not a human playtest.');
 
 if (baseline) {
     const hashes = JSON.parse(fs.readFileSync(path.join(baseline, 'hashes.json')));

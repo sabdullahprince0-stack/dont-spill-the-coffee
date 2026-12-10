@@ -1,0 +1,212 @@
+{
+  "approvedOn": "2026-12-08",
+  "branch": "feat/dynamic-environmental-lighting",
+  "commitSubject": "feat: finalize dynamic environmental lighting and cabin frame cleanup",
+  "sourceParent": "31070dea4ad4ce004589e6deeecac790789ed5ae",
+  "files": {
+    "assets/audio/jeepney/CREDITS.md": {
+      "encoding": "text-lf",
+      "sha256": "2ff51f7e7571f71c59bdada91e9f341e887e5f56ae367b9932e95ce3465aa4a2"
+    },
+    "assets/audio/jeepney/manifest.json": {
+      "encoding": "text-lf",
+      "sha256": "792fc78a046ad44ee98292b5dcf6db3df5cd7e9e71bb61dc92156cf463e2b29b"
+    },
+    "assets/audio/jeepney/moving-ambience.js": {
+      "encoding": "text-lf",
+      "sha256": "b854c5b8e5776e22448d625d62fdd9694d26d18d873e6db2f85f33d47b2da9c7"
+    },
+    "assets/audio/jeepney/stopped-ambience.js": {
+      "encoding": "text-lf",
+      "sha256": "84ffc99c953ec596130a7bf4dc3333cb1227629242bc01f1c61d8887cee19cfa"
+    },
+    "assets/coffee.jpg": {
+      "encoding": "bytes",
+      "sha256": "1cc5c10c1b04453802e032bad4814098a27b371cffad57984fc9bc51daaa34e5"
+    },
+    "assets/hand-empty-2.webp": {
+      "encoding": "bytes",
+      "sha256": "d6bf18a10ce1306725ad1579743d19a7fd0df7ff8b2e916f0c68ac7e18ace446"
+    },
+    "assets/hand-empty-3.webp": {
+      "encoding": "bytes",
+      "sha256": "c570c5f30a6298b32c4fef2ef026bf286810c874b740bc650ca54ead494f4902"
+    },
+    "assets/hand-empty-4.webp": {
+      "encoding": "bytes",
+      "sha256": "ab641d81f45a1c3baf7ede17eb155caa91ac6fe39b1006eea1daf7499aa70f67"
+    },
+    "assets/hand-empty-5.webp": {
+      "encoding": "bytes",
+      "sha256": "dd24eb8619793941404c9b33feee739c20c019d66ca4b07c4fad7c5ce2510658"
+    },
+    "assets/hand-empty-6.webp": {
+      "encoding": "bytes",
+      "sha256": "c528fd04ae7e5e1cb8036d46d12c46caa7f7f4c8912acedafbae2c0a0b38b32d"
+    },
+    "assets/hand-empty.png": {
+      "encoding": "bytes",
+      "sha256": "a4569a22221f4ef44d2026c7fc1f5c668bf5937fbd6660dccb3ec32f741c2484"
+    },
+    "assets/hand-original.png": {
+      "encoding": "bytes",
+      "sha256": "da29bf271a27739ff5302c5a4cdbd04bf3f579eecaf81d38605affc6f2858a44"
+    },
+    "assets/hud-lettering.json": {
+      "encoding": "text-lf",
+      "sha256": "262dc493fb476cca435efa46b7bcccff829cb076942b9640f481b58752cb1fe9"
+    },
+    "assets/hud-lettering.png": {
+      "encoding": "bytes",
+      "sha256": "c379516efae94afbb4095302072bde3a3a1fa165a00f5a2a1beee969608c423c"
+    },
+    "assets/interior-2.webp": {
+      "encoding": "bytes",
+      "sha256": "8e8ce98fb5a7ea62b5405ad1954b2d510c5755e9e682c918c58a0350888d8a88"
+    },
+    "assets/interior-3.webp": {
+      "encoding": "bytes",
+      "sha256": "2018b48a7297b99af0534dee7a219e8ff0167eca3a8d42c2cc4b350548514096"
+    },
+    "assets/interior-4.webp": {
+      "encoding": "bytes",
+      "sha256": "5b93a6382e4e8054c68d92fe129cbc24574c25e0f70e0db04a20875494f99f92"
+    },
+    "assets/interior-5.webp": {
+      "encoding": "bytes",
+      "sha256": "d37a6dc86ca231694f79d84d8f25af99ac9e44166fd9206d95ddbb872590e575"
+    },
+    "assets/interior-6.webp": {
+      "encoding": "bytes",
+      "sha256": "01939d3e58a7aacabd3f9bd1eef1ab327a7f289ff0f8996daf27c5bed1cc8444"
+    },
+    "assets/interior.png": {
+      "encoding": "bytes",
+      "sha256": "827d2e2b646673b5cc994ba2332931fd01261afbdcdee5634ea44e7e0e8b423e"
+    },
+    "assets/menu.jpg": {
+      "encoding": "bytes",
+      "sha256": "d45ef213754ba38605d3cddc02681c1fc4b4441f6ecdecf09f1e62a2e20df4de"
+    },
+    "assets/route01-custom.png": {
+      "encoding": "bytes",
+      "sha256": "055969a8620a09b9eec2e1041dc54bdc1a24bb0d430b05874697e4f3f8b424e0"
+    },
+    "assets/route02-custom.png": {
+      "encoding": "bytes",
+      "sha256": "c1342e345cfcfc08769ba59cf2baae8bfcd72923d2a2a7345919a557e56cd244"
+    },
+    "assets/street-2.jpg": {
+      "encoding": "bytes",
+      "sha256": "98d7edf3c107469f9ae305b5d5dcbe77bfec1dc70e6e36e4fc4aa1c7d78409e8"
+    },
+    "assets/street-3.jpg": {
+      "encoding": "bytes",
+      "sha256": "3f2a39fbcbf325d819504899962346f360ef10e9de8b7f9a460f994aadd4ad66"
+    },
+    "assets/street-4.jpg": {
+      "encoding": "bytes",
+      "sha256": "896dce098ca730bef8d8823f9b6273c5730b487f3e272394152f67dba42c4c1c"
+    },
+    "assets/street-5.jpg": {
+      "encoding": "bytes",
+      "sha256": "55cd8e72bbc5a271e56a3f65b869f932e162eddf9feb50d0c2acbe6265d9969f"
+    },
+    "assets/street-6.jpg": {
+      "encoding": "bytes",
+      "sha256": "92ee2aae00ae0a6f17f5077b6e7eb9ac18843cbae0d9ddc8f4f95ad02a426349"
+    },
+    "assets/street.jpg": {
+      "encoding": "bytes",
+      "sha256": "71060e1f76387328ba9c717afb92eb9a7981e8fab4e646bd870a907db016cc77"
+    },
+    "css/styles.css": {
+      "encoding": "text-lf",
+      "sha256": "8fd10044cae83f290f54fd3b08362de78df82fe21d48798b4dd7879a45c35873"
+    },
+    "index.html": {
+      "encoding": "text-lf",
+      "sha256": "9e9a4b4c3bf4dfe74564dd247fd057ac52b94a7f3237cce33633bc7acd3adb67"
+    },
+    "js/ambience.js": {
+      "encoding": "text-lf",
+      "sha256": "e3550375c9f0c8ae2b6d0617a35932cfc98057209fbc69918add45747141d9df"
+    },
+    "js/assets.js": {
+      "encoding": "text-lf",
+      "sha256": "edb8809ac09a796b253c16ab55c5ddaac21dbaff63fea89480f08ba535efcbdf"
+    },
+    "js/audio.js": {
+      "encoding": "text-lf",
+      "sha256": "16ddec02c14cfe1118309b9f9a875eae787509cbbf6260873bc04a36a18b5336"
+    },
+    "js/config.js": {
+      "encoding": "text-lf",
+      "sha256": "e1bd026c8ddf6b787bc74c2a1f0e435f1e4041746cca38ac33531af07981f1d8"
+    },
+    "js/counterbalance.js": {
+      "encoding": "text-lf",
+      "sha256": "1299b006180f1d91817cb2cd136273d8de3d520a1bc44ddea4fb8c85fb43c843"
+    },
+    "js/cup-controls.js": {
+      "encoding": "text-lf",
+      "sha256": "bc2c7c29778360b6ac9b1b468dc1ba2bfa6b6ac399fb39fb5c3dd3a17e0b65dd"
+    },
+    "js/cup3d-bridge.js": {
+      "encoding": "text-lf",
+      "sha256": "c05212054cdd54224577dc62150f304571b5b807a0a10d605508ec3d8d89ecb3"
+    },
+    "js/cup3d.js": {
+      "encoding": "text-lf",
+      "sha256": "411723a783e195905c1d0fe87c195b04b8cacaf149ff5584e416e5bd3d7258a9"
+    },
+    "js/driving-events.js": {
+      "encoding": "text-lf",
+      "sha256": "2247cba69a9731083aca9f774bc0e26a70f3ddf9203ee5a3c5d5f17fe552f9ec"
+    },
+    "js/endings.js": {
+      "encoding": "text-lf",
+      "sha256": "7fa52c52e53a83975b993afd6695faa3d8658774aece65cc3f71e8ea2fd3d22b"
+    },
+    "js/immersion.js": {
+      "encoding": "text-lf",
+      "sha256": "3a343ae7548709b3a12d9b1aa54872144036bd0386b51152e9cb3ab8a9fab395"
+    },
+    "js/lighting.js": {
+      "encoding": "text-lf",
+      "sha256": "bb389155f57fdddd4360135d4416cfefe74012a7d4e46f5b56ef810d0f0825cf"
+    },
+    "js/main.js": {
+      "encoding": "text-lf",
+      "sha256": "835031f87622276cd9b156e3b6ed3e98dd49df58927432879cbb4d10eb634239"
+    },
+    "js/perspective.js": {
+      "encoding": "text-lf",
+      "sha256": "8f3612e93922def5cd8957445135350cbcf748d5fa799b091a01299d9328ca75"
+    },
+    "js/physics.js": {
+      "encoding": "text-lf",
+      "sha256": "3ed76ec7d6e958779f3124153f902009b3251e0edabdc859df86b6a5cc0306d4"
+    },
+    "js/render.js": {
+      "encoding": "text-lf",
+      "sha256": "084578680b714a18c84ddf4600a5cf6c1aea725612772c6d44b119abee04f89a"
+    },
+    "js/routes.js": {
+      "encoding": "text-lf",
+      "sha256": "f5de0a76e25936a0973cee50cbfb0c04d09ee54323f945083126f4d399186c3a"
+    },
+    "js/side-interior.js": {
+      "encoding": "text-lf",
+      "sha256": "4b61828cae029eb3387f9e2e00b4586b10bf9e99fe49ab22fb13e336cb825a43"
+    },
+    "js/state.js": {
+      "encoding": "text-lf",
+      "sha256": "3767371b5d0beaf33a78d8d74f1fcf539643863f40af30f5f1493f0a18b3b09e"
+    },
+    "js/ui.js": {
+      "encoding": "text-lf",
+      "sha256": "0ac9555801e74ce9c678eb697ab6fad28019d57757c324642f74c49cc52bae3c"
+    }
+  }
+}
