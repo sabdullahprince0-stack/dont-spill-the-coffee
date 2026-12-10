@@ -48,7 +48,7 @@
         $('passengerToggle').textContent = 'Passenger dialogue: ' + (game.story.passengerEnabled ? 'on' : 'off');
         $('passengerToggle').setAttribute('aria-pressed', String(game.story.passengerEnabled));
         $('pauseHelp').textContent = $('controlHelp').textContent + '. Escape opens the pause menu.';
-        $(page === 'settings' ? 'motion' : page === 'confirm' ? 'pauseConfirmNo' : 'pauseResume').focus({ preventScroll: true });
+        $(page === 'settings' ? 'pauseCupSensitivity' : page === 'confirm' ? 'pauseConfirmNo' : 'pauseResume').focus({ preventScroll: true });
     }
     function pause(reason) {
         if (sim.state !== 'play' && sim.state !== 'pause') return;
@@ -132,7 +132,7 @@
             return true;
         }
         if (sim.state === 'pause' && e.key.toLowerCase() === 'tab') {
-            const buttons = [...$('pauseMenu').querySelectorAll('button')].filter(b => !b.disabled && (b.getClientRects ? b.getClientRects().length : !b.hidden));
+            const buttons = [...$('pauseMenu').querySelectorAll('button,input')].filter(b => !b.disabled && (b.getClientRects ? b.getClientRects().length : !b.hidden));
             const first = buttons[0], last = buttons.at(-1);
             if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last?.focus(); }
             else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first?.focus(); }

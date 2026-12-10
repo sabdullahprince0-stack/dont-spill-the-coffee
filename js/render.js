@@ -31,7 +31,7 @@
         // displacement once; never reintegrate speed or scale the old phase.
         // Include the last physical step before an ending freezes the scene.
         const travelled = Math.max(0, sim.dist - scenery.distance);
-        if (sim.state !== 'play' && !(sim.state === 'end' && travelled > 0)) return;
+        if (sim.state !== 'play' && !((sim.state === 'end' || sim.state === 'arrival') && travelled > 0)) return;
         const comfort = [1, 1.5 / 4.2, 0][sim.motion];
         // Integrate the existing, smoothed longitudinal acceleration at 120 Hz.
         // Event endings/warnings/turns never supply a new cruise speed. Residual
@@ -247,22 +247,27 @@
     function draw() {
         // Cutscenes and the menu own presentation; keep the hidden 3D view cached.
         if (sim.state === 'story' || $('game').hidden) return;
+        if (game.arrival?.status.phase === 'results') return;
         x.clearRect(0, 0, CW, CH);
         x.fillStyle = '#211b17';
         x.fillRect(0, 0, CW, CH);
         x.save();
         // Bounded passenger motion affects only the view through/inside the cabin.
-        const camera = sim.motion === 2 ? { x: 0, y: 0, roll: 0 } : game.immersion.camera;
-        x.translate(CW / 2 + camera.x, CH / 2 + camera.y + (sim.motion === 2 ? 0 : scenery.bump));
+        const settling = game.arrival?.active;
+        const strength = settling ? game.arrival.settleScale : 1;
+        const originalCamera = game.immersion.camera;
+        const camera = sim.motion === 2 ? { x: 0, y: 0, roll: 0 } : {
+            x: originalCamera.x * strength, y: originalCamera.y * strength, roll: originalCamera.roll * strength };
+        x.translate(CW / 2 + camera.x, CH / 2 + camera.y + (sim.motion === 2 ? 0 : scenery.bump * strength));
         x.rotate(camera.roll);
         x.scale(1.017, 1.017);
         x.translate(-CW / 2, -CH / 2);
         game.render.drawStreet();
         x.restore();
         x.save();
-        let j = Math.sin(sim.t * 31) * sim.ay * [.13, .035, 0][sim.motion];
+        let j = Math.sin(sim.t * 31) * sim.ay * [.13, .035, 0][sim.motion] * strength;
         x.translate(CW / 2 + camera.x, CH / 2 + j + camera.y);
-        x.rotate((sim.motion === 2 ? 0 : scenery.sway) + camera.roll);
+        x.rotate((sim.motion === 2 ? 0 : scenery.sway * strength) + camera.roll);
         x.scale(1.017, 1.017);
         x.translate(-CW / 2, -CH / 2);
         let interior = game.routes.imageFor('interior');
@@ -270,9 +275,12 @@
             game.lighting.drawCabin(x,interior);
         }
         x.restore();
-        drawDrops(true);
+        if (!settling) drawDrops(true);
         game.render.drawCup();
-        drawDrops(false);
+        if (!settling) drawDrops(false);
+        // The arrival camera owns this clean cabin shot. Leave every physical
+        // value/event intact while omitting HUD, warnings, ghosts and minimap.
+        if (settling) return;
         let top = x.createLinearGradient(0, 0, 0, 105);
         top.addColorStop(0, 'rgba(18,13,10,.65)');
         top.addColorStop(1, 'rgba(18,13,10,0)');

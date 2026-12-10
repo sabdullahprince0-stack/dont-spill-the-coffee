@@ -48,7 +48,7 @@
         renderText();
         // Scroll the conversation only, leaving focus and the page in place.
         $('storyMessages').scrollTop = $('storyMessages').scrollHeight;
-        if (scene.kind === 'narration' && lineIndex > 0 && !reduced()) narrationAnimation = textNode.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 320, easing: 'ease-out' });
+        if (scene.kind === 'narration' && lineIndex > 0 && !reduced()) narrationAnimation = game.uiPolish.entrance(textNode);
     }
     function showScene() {
         entranceAnimation?.cancel();
@@ -69,7 +69,7 @@
         showImage('storyIllustration', scene.illustration);
         root.setAttribute('data-reduced', String(reduced()));
         root.scrollTop = 0;
-        if (!reduced()) entranceAnimation = $('storyShell').animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
+        if (!reduced()) entranceAnimation = game.uiPolish.entrance($('storyShell'));
         showLine();
     }
     function open(scenes, onComplete, purpose = 'drive') {
@@ -82,7 +82,7 @@
         for (const [node] of roots) node.inert = true;
         root.setAttribute('data-purpose', purpose); root.setAttribute('data-closing', 'false');
         $('storySkip').textContent = purpose === 'ending' ? 'Skip to summary' : 'Skip to driving';
-        root.hidden = false; showScene(); $('storyNext').focus({ preventScroll: true });
+        root.hidden = false; showScene(); game.uiPolish.entrance(root); $('storyNext').focus({ preventScroll: true });
         return true;
     }
     function close(runCallback = true) {
@@ -99,7 +99,7 @@
         if (!active || closing >= 0) return;
         entranceAnimation?.cancel();
         transition = -1; root.setAttribute('data-transition', 'false');
-        closing = reduced() ? 0 : .18;
+        closing = reduced() ? 0 : game.uiPolish.timing.exit / 1000;
         root.setAttribute('data-closing', 'true');
         if (!closing) close();
     }
@@ -110,7 +110,7 @@
         else if (sceneIndex + 1 < queue.length) {
             entranceAnimation?.cancel();
             // Use the scene clock so blur freezes the fade just like typewriter text.
-            lineIndex--; transition = reduced() ? 0 : .16;
+            lineIndex--; transition = reduced() ? 0 : game.uiPolish.timing.exit / 1000;
             root.setAttribute('data-transition', 'true');
             if (!transition) { sceneIndex++; showScene(); }
         }
@@ -120,6 +120,7 @@
         if (!Number.isInteger(level) || level < 0 || level >= game.routes.levels.length || level > sim.save.unlocked) return false;
         return open([...(opening ? [data.opening, data.narration, data.titleCard] : []), data.chapters[level]], () => {
             game.main.start(level); game.render.draw();
+            game.uiPolish.entrance($('game'));
             $('c').tabIndex = -1; $('c').focus({ preventScroll: true });
         });
     }
@@ -142,10 +143,10 @@
             const first = buttons[0], last = buttons.at(-1);
             if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last?.focus(); }
             else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first?.focus(); }
-        } else if (key === 'escape') { e.preventDefault(); if (!e.repeat) skip(); }
+        } else if (key === 'escape') { e.preventDefault(); if (!e.repeat) { game.uiPolish.feedback(); skip(); } }
         else if (key === 'enter' || key === ' ') {
             if (!['storySkip', 'storyMenu', 'storyTextMode'].includes(e.target?.id)) {
-                e.preventDefault(); if (!e.repeat) advance();
+                e.preventDefault(); if (!e.repeat) { game.uiPolish.feedback(); advance(); }
             }
         } else if (['r', 'p', 'i', 'a', 'd', 'w', 's', 'arrowleft', 'arrowright', 'arrowup', 'arrowdown'].includes(key)) e.preventDefault();
         return true;

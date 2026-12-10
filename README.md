@@ -22,17 +22,17 @@ existing preferences; CREDITS shows verified project and audio information.
 The original menu remains the fallback if the new artwork cannot load.
 See [menu implementation and checks](docs/canva-main-menu.md).
 
-**Approved Route 04 scenery.**
-The root game now supports an optional commercial loop and one-shot campus
-arrival in the final 12 seconds, joined into one opaque scrolling road strip.
-Place the paintings at `assets/route04-loop.png`
-and `assets/route04-arrival.png`; missing/incompatible pairs use the original
-scenery. Both finished paintings retain their original dimensions; the measured
-UM sign settles in the upper right window, clear of the cup and pillars.
-See [timing, framing and review instructions](docs/route04-two-part-scenery.md).
-For this local work, use `node tools/route04-scenery-check.mjs`,
-`node tools/route04-scenery-review.mjs` and `node tools/release-check.mjs`.
-The older exact-source checkpoint checks below apply to published `b290ba4`.
+**Route 04 arrival polish candidate (`feat/final-polish`).**
+The commercial road now loops continuously through the unchanged 55-second
+gameplay window. The result finalizes once, then the jeepney settles and a
+separate fullscreen campus shot holds for 3.5 seconds before the existing
+results and ending choices. The original UM painting is fitted without cropping
+or stretching its university sign. Reduced motion keeps the shot static.
+Both original paintings and the stable presentation ZIP remain unchanged.
+See [arrival timing, validation and manual review](docs/route04-arrival-cinematic.md).
+Run `node tools/arrival-cinematic-review.mjs` for this candidate's review.
+The [previous panorama implementation](docs/route04-two-part-scenery.md) and
+its exact-source checks describe the preserved presentation build.
 
 **Final presentation: `v1.0.0` (manually approved).**
 Open root `index.html` and select Start Journey → Begin journey for the phone
@@ -108,11 +108,16 @@ Open `index.html` in Chrome or Edge, or open the folder in VS Code and use Live 
 
 Sound and motion settings are available in the menu and during gameplay. Gentle, Minimal and Still motion modes do not change the simulation difficulty.
 
-Cup adjustment is now 76.8 degrees/s with a faster gradual return upright.
-Release retains the angle; opposite inputs correct it. Diagonals share the same
-combined speed and the maximum angle remains 1.05 radians. Shorter taps may be
-needed, and faster movement can still excite slosh. See
-[control measurements and warning-window limitations](docs/control-responsiveness.md).
+On `feat/final-polish`, **Cup Sensitivity** in main-menu and pause Settings ranges
+from 50–250% in 10% steps, with a current percentage and Reset to default. The
+default is 150% (115.2°/s); 100% is the original 76.8°/s. Changes apply immediately
+and persist across sessions. Release retains the angle. When opposite inputs
+overlap, the newest press wins; releasing it resumes an older press still held.
+Keyboard and touch share the rate and reversal behavior, normalized diagonals,
+the 1.05-radian limit and unchanged manual Center cup. Faster movement can still
+excite slosh. See [sensitivity settings and manual approval](docs/cup-sensitivity.md),
+[the initial responsiveness audit](docs/responsive-cup-polish.md) and
+[historical presentation measurements](docs/control-responsiveness.md).
 
 Scenery now retains momentum across driving events: throttle progressively builds
 speed, cruise keeps it, and braking reduces it until another acceleration. Engine

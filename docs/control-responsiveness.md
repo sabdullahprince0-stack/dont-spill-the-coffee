@@ -1,5 +1,9 @@
 # Control responsiveness playtest
 
+Historical presentation-build measurements (76.8°/s). The current
+`feat/final-polish` trial and its validation are documented in
+[Responsive cup polish](responsive-cup-polish.md).
+
 Approved for the presentation checkpoint on `feat/story-mode` on 2026-12-09.
 See [final checks and recovery](story-presentation-checkpoint.md).
 The pre-change working tree, including the uncommitted story, fullscreen and

@@ -21,8 +21,8 @@
     const actions=[()=>$('menuStart').click(),()=>game.ui.cafeRoutes(),()=>$('menuSettings').click(),()=>$('menuCredits').click()];
     for(const button of [...hits,...touch]){
         const index=Number(button.dataset.menuIndex);
-        button.addEventListener('pointerenter',()=>select(index));
-        button.addEventListener('focus',()=>select(index));
+        button.addEventListener('pointerenter',()=>{if(!game.uiPolish.busy)select(index);});
+        button.addEventListener('focus',()=>{if(!game.uiPolish.busy)select(index);});
         button.onclick=()=>{select(index);actions[index]();};
     }
     window.addEventListener('keydown',event=>{

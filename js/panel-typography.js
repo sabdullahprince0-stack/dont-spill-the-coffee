@@ -76,10 +76,11 @@
     }
     function refresh() {
         pending = false;
+        for (const heading of document.querySelectorAll('.sensitivity-title')) label(heading, 'heading');
         if (!cafe.hidden) {
             const title = $('menuTitle').textContent;
             label($('menuTitle'), 'heading');
-            for (const button of $('menuActions').querySelectorAll('button')) label(button);
+            for (const button of cafe.querySelectorAll('button')) label(button);
             if (title === 'Credits') credits($('menuDesc'));
         }
         if (!pause.hidden) {

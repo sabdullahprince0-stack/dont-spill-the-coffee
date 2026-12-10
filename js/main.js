@@ -4,6 +4,7 @@
     const sim = game.state;
     const $ = id => document.getElementById(id);
     function start(i) {
+        game.arrival.cancel();
         game.story.cancel();
         $('cafe').hidden = true;
         $('cafe-dialog').hidden = true;
@@ -55,6 +56,7 @@
             acc -= 1 / 120;
         }
         game.audio.update(dt);
+        game.arrival.update(dt);
         game.render.draw();
         game.story.update(dt);
         sim.monitorClock += dt;

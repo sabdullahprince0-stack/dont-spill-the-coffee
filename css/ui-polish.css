@@ -1,0 +1,25 @@
+/* Small, consistent gestures over the approved paintings and Hogfish lettering. */
+:root { --ui-press:120ms; --ui-exit:160ms; --ui-enter:220ms; --ui-ease:cubic-bezier(.22,.61,.36,1) }
+:is(#cafe,#storyScene,#pauseMenu,#gameHud,#actions) button {
+  touch-action:manipulation;
+  transition:transform var(--ui-press) var(--ui-ease), background-color var(--ui-press) var(--ui-ease), border-color var(--ui-press) var(--ui-ease), color var(--ui-press) var(--ui-ease);
+}
+@media(hover:hover) {
+  :is(#cafe,#storyScene,#pauseMenu,#gameHud,#actions) button:enabled:hover { transform:translateY(-1px); border-color:#d5b68d }
+}
+:is(#cafe,#storyScene,#pauseMenu,#gameHud,#actions) button:enabled:focus-visible { transform:translateY(-1px) }
+:is(#cafe,#storyScene,#pauseMenu,#gameHud,#actions) button:enabled:active { transform:translateY(1px) scale(.985) }
+#canvaMenuSelection { transition:top var(--ui-enter) var(--ui-ease) }
+#storyScene[data-closing=true] .story-shell,
+#storyScene[data-transition=true] .story-shell { transition:opacity var(--ui-exit) var(--ui-ease) }
+/* Fade the whole introduction, including its backdrop, before showing the ride. */
+#storyScene[data-closing=true] { opacity:0; transition:opacity var(--ui-exit) var(--ui-ease) }
+html[data-ui-transition=true] :is(#cafe,#storyScene,#game) { cursor:progress }
+html[data-ui-reduced=true] :is(#cafe,#storyScene,#pauseMenu,#gameHud,#actions) button {
+  transform:none!important; transition:none!important;
+}
+html[data-ui-reduced=true] :is(#canvaMenuSelection,#storyScene,.story-shell) { transition:none!important }
+@media(prefers-reduced-motion:reduce) {
+  :is(#cafe,#storyScene,#pauseMenu,#gameHud,#actions) button { transform:none!important; transition:none!important }
+  #canvaMenuSelection, #storyScene, .story-shell { transition:none!important }
+}

@@ -4,15 +4,28 @@
     const sim = game.state;
     const { G, motionModes, clamp } = game.config;
     const $ = id => document.getElementById(id);
-    const heldKeys = new Set(), pointers = new Map();
+    const heldKeys = new Map(), pointers = new Map();
+    let inputOrder = 0;
     const inputBindings = { a: 'left', arrowleft: 'left', d: 'right', arrowright: 'right',
         w: 'forward', arrowup: 'forward', s: 'backward', arrowdown: 'backward' };
     function clearInputs() {
         heldKeys.clear(); pointers.clear(); sim.keys = {};
+        inputOrder = 0;
         delete sim.centering;
     }
-    function syncInput(direction) {
-        sim.keys[direction] = [...heldKeys].some(key => inputBindings[key] === direction) || [...pointers.values()].includes(direction);
+    function syncInputs() {
+        const held = [...heldKeys.values(), ...pointers.values()];
+        for (const [negative, positive] of [['left', 'right'], ['backward', 'forward']]) {
+            let latest = null;
+            for (const input of held) {
+                if ((input.direction === negative || input.direction === positive) && (!latest || input.order > latest.order)) latest = input;
+            }
+            // Rolling from one direction into its opposite must reverse on the
+            // next step, even while the old key/finger is still held. Releasing
+            // the newest press returns control to any older press still held.
+            sim.keys[negative] = latest?.direction === negative;
+            sim.keys[positive] = latest?.direction === positive;
+        }
     }
     function panel(title, desc, buttons) {
         $('endingScores').hidden = true;
@@ -77,6 +90,7 @@
     }
     function updateMotion() {
         $('motion').textContent = 'Motion: ' + motionModes[sim.motion];
+        game.uiPolish.syncMotion();
         try {
             localStorage.setItem('coffee-motion-v03', motionModes[sim.motion]);
         }
@@ -84,6 +98,7 @@
         }
     }
     function updateSound() {
+        if (sim.muted) game.uiPolish.silence();
         $('mute').textContent = 'Sound: ' + (sim.muted ? 'off' : 'on');
         $('mute').setAttribute('aria-pressed', String(!sim.muted));
         try {
@@ -92,28 +107,62 @@
         catch {
         }
     }
-    function closeCafeDialog() {
-        $('cafe-dialog').hidden = true;
-        if (sim.cafeTrigger)
-            sim.cafeTrigger.focus();
+    function updateSensitivity() {
+        const controls = game.cupControls;
+        for (const prefix of ['menu', 'pause']) {
+            const slider = $(prefix + 'CupSensitivity');
+            slider.value = String(controls.sensitivity);
+            slider.setAttribute('aria-valuetext', controls.sensitivity + ' percent');
+            const output = $(prefix + 'SensitivityValue'), text = controls.sensitivity + '%';
+            if (output.value !== text) output.value = text;
+            $(prefix + 'SensitivityReset').disabled = controls.sensitivity === controls.sensitivitySettings.default;
+        }
     }
-    function cafePanel(title, desc, buttons) {
+    function cafeControls() {
+        return [...$('cafe-dialog').querySelectorAll('button,input')].filter(control => !control.disabled && !control.closest('[hidden]'));
+    }
+    function closeCafeDialog() {
+        game.uiPolish.swap($('cafe-dialog'), () => {
+            $('cafe-dialog').hidden = true;
+            game.uiPolish.menuInert(false);
+            if (sim.cafeTrigger?.isConnected) sim.cafeTrigger.focus({ preventScroll: true });
+        }, true);
+    }
+    function cafePanel(title, desc, buttons, build) {
+        const refresh = !$('cafe-dialog').hidden && $('menuTitle').textContent === title;
+        const activeControl = document.activeElement;
+        const selected = [...$('menuActions').children].indexOf(document.activeElement);
+        const scroll = $('cafe-dialog').querySelector('.sheet').scrollTop;
         if ($('cafe-dialog').hidden)
             sim.cafeTrigger = document.activeElement;
-        $('menuTitle').textContent = title;
-        $('menuDesc').textContent = desc;
-        $('menuActions').replaceChildren();
-        $('menuActions').className = '';
-        for (const [label, fn] of buttons) {
-            const b = document.createElement('button');
-            b.textContent = label;
-            b.onclick = fn;
-            $('menuActions').append(b);
-        }
-        $('cafe-dialog').hidden = false;
-        $('menuActions').firstElementChild?.focus();
+        const commit = () => {
+            $('menuTitle').textContent = title;
+            $('menuDesc').textContent = desc;
+            $('menuSensitivity').hidden = title !== 'Settings';
+            $('menuActions').replaceChildren();
+            $('menuActions').className = '';
+            for (const [label, fn] of buttons) {
+                const b = document.createElement('button');
+                b.textContent = label;
+                b.onclick = fn;
+                $('menuActions').append(b);
+            }
+            build?.($('menuActions'));
+            $('cafe-dialog').hidden = false;
+            game.uiPolish.menuInert(true);
+            const available = cafeControls();
+            const focus = refresh && activeControl?.closest?.('#menuSensitivity') ? activeControl : refresh ? $('menuActions').children[selected] : available[0];
+            (focus || available[0])?.focus({ preventScroll: true });
+            if (refresh) $('cafe-dialog').querySelector('.sheet').scrollTop = scroll;
+        };
+        // A setting change keeps its button/focus position instead of replaying
+        // the panel entrance and moving keyboard focus to the first option.
+        if (refresh) commit();
+        else game.uiPolish.swap($('cafe-dialog'), commit);
     }
     function showCafe() {
+        game.arrival.cancel();
+        const returning = sim.state !== 'menu';
         game.story.cancel();
         sim.state = 'menu';
         game.presentation.leave();
@@ -122,26 +171,27 @@
         $('panel').hidden = true;
         $('cafe').hidden = false;
         $('cafe-dialog').hidden = true;
+        game.uiPolish.menuInert(false);
         $('menuContinue').disabled = !game.hasProgress();
         $('menuStart').focus({
             preventScroll: true
         });
         $('menuStart').blur();
         game.menuSkin?.show();
+        if (returning) game.uiPolish.entrance($('cafe'));
     }
     function cafeRoutes() {
-        game.ui.cafePanel('Route select', 'Choose an unlocked chapter. Routes unlock after a successful delivery. Starting or replaying a route keeps your saved best results.', []);
-        const actions = $('menuActions');
-        actions.className = 'menu-route-actions';
-        if (game.hasProgress()) {
-            const resume = document.createElement('button');
-            resume.textContent = 'Continue journey'; resume.className = 'menu-route-wide';
-            resume.onclick = () => $('menuContinue').click(); actions.append(resume);
-        }
-        appendRouteButtons(actions);
-        const back = document.createElement('button');
-        back.textContent = 'Back'; back.className = 'menu-route-wide'; back.onclick = game.ui.closeCafeDialog; actions.append(back);
-        actions.firstElementChild?.focus();
+        game.ui.cafePanel('Route select', 'Choose an unlocked chapter. Routes unlock after a successful delivery. Starting or replaying a route keeps your saved best results.', [], actions => {
+            actions.className = 'menu-route-actions';
+            if (game.hasProgress()) {
+                const resume = document.createElement('button');
+                resume.textContent = 'Continue journey'; resume.className = 'menu-route-wide';
+                resume.onclick = () => $('menuContinue').click(); actions.append(resume);
+            }
+            appendRouteButtons(actions);
+            const back = document.createElement('button');
+            back.textContent = 'Back'; back.className = 'menu-route-wide'; back.onclick = game.ui.closeCafeDialog; actions.append(back);
+        });
     }
     function updateGuide() {
         $('sloshGuide').textContent = 'Assistance: ' + game.counterbalance.mode;
@@ -202,6 +252,15 @@
             ]]);
     }
     function bindControls() {
+        for (const prefix of ['menu', 'pause']) {
+            const slider = $(prefix + 'CupSensitivity');
+            slider.oninput = () => game.cupControls.setSensitivity(slider.valueAsNumber);
+            $(prefix + 'SensitivityReset').onclick = () => {
+                game.cupControls.resetSensitivity();
+                slider.focus({ preventScroll: true });
+            };
+        }
+        updateSensitivity();
         game.perspective.updateUI();
         $('centerCup').onclick = game.cupControls.center;
         $('sloshGuide').onclick = () => {
@@ -221,7 +280,11 @@
             const buttonSpace = k === ' ' && e.target?.closest?.('button');
             if (sim.state === 'play' && !buttonSpace && ['a', 'd', 'w', 's', 'arrowleft', 'arrowright', 'arrowup', 'arrowdown', ' '].includes(k))
                 e.preventDefault();
-            if (inputBindings[k] && sim.state === 'play') { heldKeys.add(k); syncInput(inputBindings[k]); }
+            if (inputBindings[k] && sim.state === 'play') {
+                // Key repeat is not a fresh press and cannot steal priority.
+                if (!heldKeys.has(k)) heldKeys.set(k, { direction: inputBindings[k], order: ++inputOrder });
+                syncInputs();
+            }
             if (!e.repeat && k === ' ' && sim.state === 'play' && !buttonSpace) game.cupControls.center();
             if (!e.repeat && k === 'r' && sim.state !== 'menu')
                 game.main.start(sim.level);
@@ -233,7 +296,7 @@
         window.addEventListener('keyup', e => {
             if (game.story.active) return;
             let k = e.key.toLowerCase();
-            if (inputBindings[k]) { heldKeys.delete(k); syncInput(inputBindings[k]); }
+            if (inputBindings[k]) { heldKeys.delete(k); syncInputs(); }
         });
         window.addEventListener('blur', () => {
             game.story.focusChanged(false);
@@ -248,12 +311,12 @@
                 e.preventDefault();
                 if (sim.state !== 'play') return;
                 b.setPointerCapture(e.pointerId);
-                pointers.set(e.pointerId, k);
-                syncInput(k);
+                pointers.set(e.pointerId, { direction: k, order: ++inputOrder });
+                syncInputs();
             };
             b.onpointerup = b.onpointercancel = b.onlostpointercapture = e => {
                 pointers.delete(e.pointerId);
-                syncInput(k);
+                syncInputs();
             };
         }
         $('motion').onclick = () => {
@@ -288,7 +351,7 @@
         $('cafe-dialog').addEventListener('keydown', e => {
             if (e.key !== 'Tab')
                 return;
-            const bs = [...$('menuActions').querySelectorAll('button')];
+            const bs = cafeControls();
             if (!bs.length)
                 return;
             if (e.shiftKey && document.activeElement === bs[0]) {
@@ -310,6 +373,7 @@
         togglePhysics,
         updateMotion,
         updateSound,
+        updateSensitivity,
         closeCafeDialog,
         cafePanel,
         showCafe,

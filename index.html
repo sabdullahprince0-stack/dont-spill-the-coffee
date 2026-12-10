@@ -10,6 +10,9 @@
     <link rel="stylesheet" href="css/menu.css">
     <link rel="stylesheet" href="css/panel-typography.css">
     <link rel="stylesheet" href="css/identity.css">
+    <link rel="stylesheet" href="css/ui-polish.css">
+    <link rel="stylesheet" href="css/arrival.css">
+    <link rel="stylesheet" href="css/sensitivity.css">
   </head>
   <body>
     <section id="cafe" aria-label="Main menu">
@@ -38,6 +41,15 @@
       <div id="cafe-dialog" hidden>
         <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="menuTitle">
           <h2 id="menuTitle"></h2>
+          <div id="menuSensitivity" class="sensitivity-setting" role="group" aria-label="Cup sensitivity" hidden>
+            <div class="sensitivity-heading">
+              <label for="menuCupSensitivity"><span class="sensitivity-title">Cup Sensitivity</span></label>
+              <output id="menuSensitivityValue" for="menuCupSensitivity" aria-live="off">150%</output>
+            </div>
+            <input id="menuCupSensitivity" type="range" min="50" max="250" step="10" value="150" aria-describedby="menuSensitivityHelp">
+            <div class="sensitivity-footer"><span>50%–250%</span><button id="menuSensitivityReset" type="button">Reset to default</button></div>
+            <p id="menuSensitivityHelp">100% is the original tilt speed. Default: 150%.</p>
+          </div>
           <p id="menuDesc"></p>
           <div id="menuActions"></div>
         </div>
@@ -117,6 +129,15 @@
             <button id="pauseConfirmNo">Keep playing</button>
           </div>
           <section id="pauseSettings" aria-label="Gameplay settings" hidden>
+            <div id="pauseSensitivity" class="sensitivity-setting" role="group" aria-label="Cup sensitivity">
+              <div class="sensitivity-heading">
+                <label for="pauseCupSensitivity"><span class="sensitivity-title">Cup Sensitivity</span></label>
+                <output id="pauseSensitivityValue" for="pauseCupSensitivity" aria-live="off">150%</output>
+              </div>
+              <input id="pauseCupSensitivity" type="range" min="50" max="250" step="10" value="150" aria-describedby="pauseSensitivityHelp">
+              <div class="sensitivity-footer"><span>50%–250%</span><button id="pauseSensitivityReset" type="button">Reset to default</button></div>
+              <p id="pauseSensitivityHelp">100% is the original tilt speed. Default: 150%.</p>
+            </div>
             <div class="settings">
               <button id="motion" title="Change scenery movement and camera shake">Motion: gentle</button>
               <button id="cupStyle" aria-pressed="true" title="Switch presentation only: Clean 3D or Retro 3D">Cup Style: Clean 3D</button>
@@ -201,6 +222,15 @@
         </dl>
         <p class="physics-note">X points right, Y up, Z forward. Turning uses signed aₓ = v²κ = ±v²/r and ω = vκ. Effective gravity is (−1.22aₓ, −max(2, g+aᵧ), −1.22aᶻ), with g = 9.81 m/s². Slosh values are angular displacements relative to the cup. Spilling uses the combined slope around a circular rim. Cup dimensions and the 1.22 gain are model approximations; this is not a full fluid simulation. Kinetic energy is per kg.</p>
       </section>
+      <section id="arrivalScene" role="dialog" aria-modal="true" aria-labelledby="arrivalTitle" tabindex="-1" hidden>
+        <div id="arrivalVeil" aria-hidden="true"></div>
+        <div id="arrivalView">
+          <figure id="arrivalFrame">
+            <img id="arrivalPainting" alt="The original University of Mindanao, Matina Campus painting, with its university sign and footbridge.">
+            <h2 id="arrivalTitle"><span class="story-sr-only">Destination Reached</span><canvas id="arrivalTitleBitmap" aria-hidden="true"></canvas></h2>
+          </figure>
+        </div>
+      </section>
     </main>
     <section id="storyScene" role="dialog" aria-modal="true" aria-labelledby="storyTitle" hidden>
       <img id="storyBackground" alt="" aria-hidden="true">
@@ -270,6 +300,8 @@
     <script src="js/render.js"></script>
     <script src="js/cup3d-bridge.js"></script>
     <script src="js/endings.js"></script>
+    <script src="js/ui-polish.js"></script>
+    <script src="js/arrival.js"></script>
     <script src="js/story-data.js"></script>
     <script src="js/story-heading.js"></script>
     <script src="js/story.js"></script>

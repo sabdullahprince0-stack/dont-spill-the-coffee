@@ -1,5 +1,9 @@
 # Route 04 — commercial road and campus arrival
 
+This documents the preserved v1.0.0 presentation implementation. The current
+`feat/final-polish` arrival candidate supersedes its in-game panorama splice;
+see [Route 04 cinematic arrival](route04-arrival-cinematic.md).
+
 Implemented directly in the root game on `feat/story-mode`, manually approved
 and included in the frozen `v1.0.0` presentation release. The previous story
 checkpoint remains available at `b290ba491a2fd989297b8dc31abb22f8a86ed0a9`.
