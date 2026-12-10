@@ -6,7 +6,35 @@ A first-person physics-based arcade simulation with narrative elements, develope
 
 ## Play locally
 
-**Current presentation checkpoint: `feat/story-mode` (manually approved).**
+**v1.0.0 presentation release ? development frozen and visually approved.**
+Use `main` or the immutable `v1.0.0` tag. Extract the complete presentation ZIP
+and double-click `index.html`; no installation, server or internet is required.
+[Download the clean offline presentation ZIP](https://github.com/sabdullahprince0-stack/dont-spill-the-coffee/releases/download/v1.0.0/Dont-Spill-The-Coffee-v1.0.0-presentation.zip).
+See [release, verification and recovery notes](docs/v1.0.0-release.md).
+
+**Approved Canva main menu.** Open root `index.html` as usual. The supplied 16:9 design retains
+its original logo, tagline, artwork and raster typography, with a movable caramel
+selection. Use pointer/touch, Tab, or arrow keys; Enter/Space activates a button.
+Small screens have larger buttons below the complete artwork.
+START GAME opens the established story opening without erasing progress;
+ROUTE SELECT shows unlocked chapters and Continue journey; SETTINGS opens the
+existing preferences; CREDITS shows verified project and audio information.
+The original menu remains the fallback if the new artwork cannot load.
+See [menu implementation and checks](docs/canva-main-menu.md).
+
+**Approved Route 04 scenery.**
+The root game now supports an optional commercial loop and one-shot campus
+arrival in the final 12 seconds, joined into one opaque scrolling road strip.
+Place the paintings at `assets/route04-loop.png`
+and `assets/route04-arrival.png`; missing/incompatible pairs use the original
+scenery. Both finished paintings retain their original dimensions; the measured
+UM sign settles in the upper right window, clear of the cup and pillars.
+See [timing, framing and review instructions](docs/route04-two-part-scenery.md).
+For this local work, use `node tools/route04-scenery-check.mjs`,
+`node tools/route04-scenery-review.mjs` and `node tools/release-check.mjs`.
+The older exact-source checkpoint checks below apply to published `b290ba4`.
+
+**Final presentation: `v1.0.0` (manually approved).**
 Open root `index.html` and select Start Journey → Begin journey for the phone
 opening, narration, title card and chapter introductions. Enter/Space reveals
 then advances; Esc/Skip
@@ -24,24 +52,25 @@ See [fullscreen behavior and validation](docs/fullscreen-presentation.md).
 
 No npm packages, build tools or internet connection are required to play.
 
-**Presentation build: select `feat/story-mode`.** This branch
+**Presentation build: `main` or `v1.0.0`.** The release
 contains the complete game, including approved side-facing gameplay, persistent
 travel momentum, environmental lighting, repaired cabin framing, both cups,
 the functional minimap, map-driven turns/Highway lane changes, Route 03 panorama,
 story scenes, fullscreen/pause menus and faster cup controls.
-[Download the latest playable ZIP](https://github.com/sabdullahprince0-stack/dont-spill-the-coffee/archive/refs/heads/feat/story-mode.zip),
+[Download the latest playable ZIP](https://github.com/sabdullahprince0-stack/dont-spill-the-coffee/releases/download/v1.0.0/Dont-Spill-The-Coffee-v1.0.0-presentation.zip),
 extract the entire folder, then open its `index.html`. Alternatively:
 
 ```bash
-git clone --branch feat/story-mode --single-branch https://github.com/sabdullahprince0-stack/dont-spill-the-coffee.git
+git clone --branch v1.0.0 --single-branch https://github.com/sabdullahprince0-stack/dont-spill-the-coffee.git
 cd dont-spill-the-coffee
 ```
 
 See [current checks, known limitations and safe recovery](docs/story-presentation-checkpoint.md).
 Optional integrity check (Node required only for development checks):
-`node tools/gameplay-checkpoint-check.mjs docs/story-presentation-manifest.json`.
+`node tools/gameplay-checkpoint-check.mjs docs/v1.0.0-manifest.json`.
 The previous [minimap checkpoint](docs/presentation-checkpoint.md) and its
-manifest remain available at `002764b`. `main` remains the older stable game.
+manifest remain available at `002764b`. Previous checkpoints remain historical
+references; `main` now contains the final presentation release.
 
 The manually approved Side-facing gameplay checkpoint and safe recovery steps
 are recorded in [stable gameplay checkpoint](docs/stable-gameplay-checkpoint.md).
@@ -205,6 +234,7 @@ The game extends the V0.7 baseline using plain HTML, CSS and ordered classic scr
 | `css/styles.css` | Base game styles, including responsive layout |
 | `css/story.css` | Story layout, native UI typography and responsive bitmap heading sizes |
 | `css/presentation.css` | Immersive viewport, pause/settings dialog, touch layouts and safe areas |
+| `css/menu.css`, `js/menu.js` | Supplied Canva main-menu composition, accessible selection and compact-screen actions |
 | `js/config.js` | Namespace, physical/model constants, motion modes and clamp helper |
 | `js/state.js` | Shared state, preferences, save migration and progress persistence |
 | `js/assets.js` | Base images, readiness and embedded HUD glyph metadata |
@@ -231,6 +261,12 @@ The game extends the V0.7 baseline using plain HTML, CSS and ordered classic scr
 Route-specific image creation stays with its route mapping. Droplet spawn positions still use the renderer's cup geometry, as in V0.7. Cross-file callbacks run after all scripts load. The HUD metadata remains embedded in JavaScript so local JSON loading is unnecessary. See [AGENTS.md](AGENTS.md) for invariants and [the refactor review](docs/refactor-review.md) for the inventory and validation evidence.
 
 Optional development checks (Node 24 and Git; neither is needed to play):
+
+For the current local menu revision, run `node tools/menu-check.mjs` and
+`node tools/menu-review.mjs`. They compare against the preserved working tree
+with the spatial Route 04 arrival already present. Browser screenshots and
+measured results are generated in `.local-review/canva-menu/`.
+The exact-source checks below describe the published checkpoint.
 
 ```bash
 node tools/gameplay-checkpoint-check.mjs docs/story-presentation-manifest.json

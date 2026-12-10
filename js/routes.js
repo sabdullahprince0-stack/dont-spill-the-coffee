@@ -43,6 +43,19 @@
         }
         routeArt.push(art);
     }
+    // Optional matching paintings. Keep street-6.jpg authoritative as the visual
+    // fallback until BOTH PNGs decode. Equal source height keeps building/road
+    // scale consistent across the finished paintings' different widths.
+    const delivery = { width: 2172, height: 1024, arrivalSeconds: 12,
+        // Measured sign center/bounds in the original 1827 x 1024 arrival PNG.
+        // Uniform half-scale puts its lettering above the full cup tilt range.
+        gateX: 829 / 1827, gateScreenX: 735 / 900, displayHeight: 512,
+        sign: { left: 522, top: 566, right: 1136, bottom: 640 }, seamPixels: 128 };
+    for (const part of ['loop', 'arrival']) {
+        delivery[part] = new Image();
+        delivery[part].src = 'assets/route04-' + part + '.png';
+    }
+    routeArt[3].delivery = delivery;
     function routeImage(key) {
         const art = game.routes.art[sim.level];
         let im = art[key];

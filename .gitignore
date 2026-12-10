@@ -1,2 +1,5 @@
 # Generated browser screenshots, galleries and local review evidence.
 /.local-review/
+
+# Generated offline presentation archives.
+/dist/

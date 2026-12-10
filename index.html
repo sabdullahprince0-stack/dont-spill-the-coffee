@@ -7,9 +7,29 @@
     <link rel="stylesheet" href="css/styles.css">
     <link rel="stylesheet" href="css/story.css">
     <link rel="stylesheet" href="css/presentation.css">
+    <link rel="stylesheet" href="css/menu.css">
+    <link rel="stylesheet" href="css/panel-typography.css">
+    <link rel="stylesheet" href="css/identity.css">
   </head>
   <body>
     <section id="cafe" aria-label="Main menu">
+      <div id="canvaMenu" hidden>
+        <div id="canvaStage">
+          <img id="canvaMenuArt" alt="Don't Spill the Coffee! One cup. Four routes. Don't spill. A warm painted jeepney interior with a takeaway coffee.">
+          <div id="canvaMenuSurface" aria-hidden="true"></div>
+          <div id="canvaMenuSelection" aria-hidden="true"></div>
+          <button id="canvaStart" class="canva-hit" data-menu-index="0" aria-label="Start game"><span class="canva-label" aria-hidden="true"></span></button>
+          <button id="canvaRoutes" class="canva-hit" data-menu-index="1" aria-label="Route select"><span class="canva-label" aria-hidden="true"></span></button>
+          <button id="canvaSettings" class="canva-hit" data-menu-index="2" aria-label="Settings"><span class="canva-label" aria-hidden="true"></span></button>
+          <button id="canvaCredits" class="canva-hit" data-menu-index="3" aria-label="Credits"><span class="canva-label" aria-hidden="true"></span></button>
+        </div>
+        <nav id="canvaTouchActions" aria-label="Main menu actions" hidden>
+          <button data-menu-index="0">START GAME</button>
+          <button data-menu-index="1">ROUTE SELECT</button>
+          <button data-menu-index="2">SETTINGS</button>
+          <button data-menu-index="3">CREDITS</button>
+        </nav>
+      </div>
       <img src="assets/menu.jpg" alt="Don't Spill the Coffee! A café at dusk, a coffee cup, and a note: See you at campus. Don't forget my coffee.">
       <button class="menu-hit" id="menuStart" aria-label="Start Journey" title="Start Journey"></button>
       <button class="menu-hit" id="menuContinue" aria-label="Continue Journey" title="Continue Journey"></button>
@@ -228,6 +248,9 @@
     <script src="js/state.js"></script>
     <script src="js/assets.js"></script>
     <script src="js/routes.js"></script>
+    <script src="assets/route04-seams.js"></script>
+    <script src="js/road-seams.js"></script>
+    <script src="js/delivery-scenery.js"></script>
     <script src="assets/audio/jeepney/stopped-ambience.js"></script>
     <script src="assets/audio/jeepney/moving-ambience.js"></script>
     <script src="js/ambience.js"></script>
@@ -251,7 +274,9 @@
     <script src="js/story-heading.js"></script>
     <script src="js/story.js"></script>
     <script src="js/ui.js"></script>
+    <script src="js/menu.js"></script>
     <script src="js/presentation.js"></script>
+    <script src="js/panel-typography.js"></script>
     <script src="js/main.js"></script>
   </body>
 </html>

@@ -61,7 +61,7 @@
         $('storyCaption').textContent = scene.caption || '';
         $('storyContact').textContent = scene.contact || 'Crush';
         $('storyBackground').hidden = false;
-        const background = scene.background || game.routes.art[scene.route ?? 3].street.src;
+        const background = scene.background || game.deliveryScenery.backgroundFor(scene) || game.routes.art[scene.route ?? 3].street.src;
         if ($('storyBackground').getAttribute?.('src') !== background) $('storyBackground').src = background;
         $('storyMessages').replaceChildren();
         showImage('storyPortraitLeft', scene.portraitLeft);

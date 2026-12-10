@@ -21,6 +21,7 @@
         scenery.scrollRate = 0;
         scenery.velocity = speedPresentation.initialRate;
         scenery.pan = scenery.sway = 0;
+        game.deliveryScenery.reset();
     }
     function updateScenery(dt) {
         game.immersion.update(dt);
@@ -52,6 +53,7 @@
         scenery.scrollRate = travelRate() * comfort / .58;
         scenery.scroll += sim.speed > 0 ? travelled / sim.speed * scenery.scrollRate : 0;
         scenery.distance = sim.dist;
+        game.deliveryScenery.update(scenery);
         if (sim.state !== 'play') return;
         const limit = [1.25, .35, 0][sim.motion];
         const target = clamp(sim.ay * [.18, .045, 0][sim.motion], -limit, limit);
@@ -111,6 +113,10 @@
         return [450 + a * Math.cos(sim.tiltX) - b * Math.sin(sim.tiltX), y + a * Math.sin(sim.tiltX) + b * Math.cos(sim.tiltX)];
     }
     function drawStreet() {
+        if (game.deliveryScenery.draw(x, scenery, (im, height, top, scroll) => {
+            const layers = prepareStreet(im), width = layers.tile.width * height / im.naturalHeight;
+            paintStreetLayer(layers.pattern, im, width, width * .15 + scroll * .58, top, height);
+        }, prepareStreet)) return;
         let im = game.routes.imageFor('street');
         if (!game.assets.ready(im))
             return;
@@ -161,8 +167,8 @@
         }
         return layers;
     }
-    function paintStreetLayer(pattern, im, width, phase, top) {
-        const scale = 294 / im.naturalHeight;
+    function paintStreetLayer(pattern, im, width, phase, top, height = 294) {
+        const scale = height / im.naturalHeight;
         const pos = ((phase % width) + width) % width - width;
         x.save();x.translate(pos, top);x.scale(scale, scale);
         x.fillStyle = pattern;

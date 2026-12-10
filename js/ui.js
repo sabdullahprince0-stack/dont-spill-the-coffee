@@ -27,16 +27,19 @@
         }
         $('panel').hidden = false;
     }
-    function routes() {
-        $('routes').replaceChildren();
+    function appendRouteButtons(container) {
         game.routes.levels.forEach((l, i) => {
             let b = document.createElement('button');
             b.textContent = `${i + 1}. ${l[0]}${sim.save.best[i] != null ? ' · ' + game.endings.grade(sim.save.best[i]) : ''}`;
             b.disabled = i > sim.save.unlocked;
             b.className = i === sim.level ? 'active' : '';
             b.onclick = () => game.story.enterRoute(i);
-            $('routes').append(b);
+            container.append(b);
         });
+    }
+    function routes() {
+        $('routes').replaceChildren();
+        appendRouteButtons($('routes'));
     }
     function pause() {
         game.presentation.togglePause();
@@ -100,6 +103,7 @@
         $('menuTitle').textContent = title;
         $('menuDesc').textContent = desc;
         $('menuActions').replaceChildren();
+        $('menuActions').className = '';
         for (const [label, fn] of buttons) {
             const b = document.createElement('button');
             b.textContent = label;
@@ -123,6 +127,21 @@
             preventScroll: true
         });
         $('menuStart').blur();
+        game.menuSkin?.show();
+    }
+    function cafeRoutes() {
+        game.ui.cafePanel('Route select', 'Choose an unlocked chapter. Routes unlock after a successful delivery. Starting or replaying a route keeps your saved best results.', []);
+        const actions = $('menuActions');
+        actions.className = 'menu-route-actions';
+        if (game.hasProgress()) {
+            const resume = document.createElement('button');
+            resume.textContent = 'Continue journey'; resume.className = 'menu-route-wide';
+            resume.onclick = () => $('menuContinue').click(); actions.append(resume);
+        }
+        appendRouteButtons(actions);
+        const back = document.createElement('button');
+        back.textContent = 'Back'; back.className = 'menu-route-wide'; back.onclick = game.ui.closeCafeDialog; actions.append(back);
+        actions.firstElementChild?.focus();
     }
     function updateGuide() {
         $('sloshGuide').textContent = 'Assistance: ' + game.counterbalance.mode;
@@ -262,7 +281,7 @@
                 ], ['Continue journey', () => game.story.enterRoute(game.routes.levels.length - 1)], ['Back', game.ui.closeCafeDialog]]);
         };
         $('menuSettings').onclick = game.ui.cafeSettings;
-        $('menuCredits').onclick = () => game.ui.cafePanel('Credits', "Don't Spill the Coffee!\nConcept, art direction and playtesting: game creator\nIllustrations and programming assistance: ChatGPT\nTypography: Hogfish DEMO (license pending)\nJeepney ambience: 250802_084244_PH_Jeepney_sounds by kevp888 (Kevin Luce), Freesound.\nhttps://freesound.org/people/kevp888/sounds/832290/\nCC BY 4.0: https://creativecommons.org/licenses/by/4.0/\nChanges: excerpts, resampling, filtering, gain adjustment, circular crossfades and Ogg encoding. No endorsement implied.\nMade for the love of coffee, physics and the Filipino commute.", [['Back', game.ui.closeCafeDialog]]);
+        $('menuCredits').onclick = () => game.ui.cafePanel('Credits', "Don't Spill the Coffee!\nSole game developer: Prince Mikael O. Sabdullah\nGame design, programming, visual direction, environment art and physics implementation.\nMain-menu design: supplied Canva export.\nCustom Route 04 paintings: project-provided artwork.\nArtwork and programming include AI assistance.\nTypography: existing rasterized Hogfish DEMO lettering (license pending).\n\nJeepney ambience: 250802_084244_PH_Jeepney_sounds by kevp888 (Kevin Luce), Freesound.\nhttps://freesound.org/people/kevp888/sounds/832290/\nCC BY 4.0: https://creativecommons.org/licenses/by/4.0/\nChanges: excerpts, resampling, filtering, gain adjustment, circular crossfades and Ogg encoding. No endorsement implied.\n\nMade for the love of coffee, physics and the Filipino commute.", [['Back', game.ui.closeCafeDialog]]);
         $('menuBack').onclick = () => {
             game.presentation.confirmMainMenu();
         };
@@ -295,6 +314,7 @@
         cafePanel,
         showCafe,
         cafeSettings,
+        cafeRoutes,
         cafeReturn,
         bindControls
     };
