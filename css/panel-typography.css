@@ -1,0 +1,9 @@
+/* Local HUD lettering, with original text retained for access and fallback.
+   The surrounding panels, buttons, colors and readable body fonts are intact. */
+.panel-hogfish { position:relative; display:inline-block; vertical-align:middle; max-width:100%; font-size:1.2em; line-height:1.25 }
+.panel-hogfish canvas { display:inline-block; vertical-align:middle; background:none; pointer-events:none; touch-action:auto }
+.panel-hogfish[data-ready=true]>.panel-letter-source { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap }
+.panel-hogfish[data-kind=heading] { font-size:1em }
+.panel-hogfish[data-kind=credit-heading] { font-size:1.05em }
+.panel-hogfish[data-kind=developer] { font-size:1.25em }
+.panel-hogfish [hidden] { display:none }

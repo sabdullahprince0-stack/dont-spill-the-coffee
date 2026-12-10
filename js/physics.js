@@ -19,42 +19,9 @@
         const center = rim - rise;
         return disk.reduce((sum, p) => sum + clamp(center + rise * p.u, 0, H) * p.weight, 0) / diskWeight;
     }
-    function turnRandom() {
-        sim.turnRandomState = (Math.imul(sim.turnRandomState, 1664525) + 1013904223) >>> 0;
-        return sim.turnRandomState / 4294967296;
-    }
-    function newTurn() {
-        const route = game.routes.turns[sim.level];
-        const difficulty = game.routes.sourceIndices[sim.level];
-        const between = range => range[0] + turnRandom() * (range[1] - range[0]);
-        const direction = turnRandom() < .5 ? -1 : 1;
-        const radius = Math.max(between(route.radius), sim.speed * sim.speed * route.intensity / route.maxA);
-        sim.turn = {
-            kind: direction < 0 ? 'LEFT TURN!' : 'RIGHT TURN!', direction,
-            start: sim.t + Math.max(.4, .7 - difficulty * .04),
-            dur: between(route.duration), radius, intensity: route.intensity
-        };
-        sim.nextTurn = sim.turn.start + sim.turn.dur + between(route.gap);
-        game.audio.warning();
-    }
+    function newTurn() { game.turns.update(sim); sim.turn=game.turns.visible(sim); }
     function updateCoffee(dt) {
-        let dx = (sim.keys.right ? 1 : 0) - (sim.keys.left ? 1 : 0);
-        let dz = (sim.keys.forward ? 1 : 0) - (sim.keys.backward ? 1 : 0);
-        if (dx !== sim.lastDirX || dz !== sim.lastDirZ) {
-            sim.hold = 0;
-            sim.lastDirX = dx; sim.lastDirZ = dz;
-        }
-        if (dx || dz) sim.hold += dt; else sim.hold = 0;
-        const inputLength = Math.hypot(dx, dz) || 1;
-        // A diagonal uses the same total lean as a cardinal input. Holding a
-        // direction retains the sustained-tilt risk from the approved baseline.
-        const lean = .73 + .32 * clamp((sim.hold - .42) / .50, 0, 1);
-        for (const axis of ['X', 'Z']) {
-            const direction = axis === 'X' ? dx : dz;
-            const tilt = 'tilt' + axis, velocity = 'tiltV' + axis;
-            sim[velocity] += (19 * (direction / inputLength * lean - sim[tilt]) - 7.5 * sim[velocity]) * dt;
-            sim[tilt] += sim[velocity] * dt;
-        }
+        game.cupControls.update(sim, dt);
         const gy = Math.max(2, G + sim.ay);
         // A positive slosh angle means liquid rises/displaces toward +X or +Z.
         // Inertial force is opposite acceleration. Lean toward the acceleration
@@ -103,12 +70,14 @@
         let warn = Math.max(.28, .72 - difficulty * .075);
         if (chained)
             warn = Math.max(.2, warn * .7);
-        sim.event = {
+        const candidate = {
             kind,
             start: sim.t + warn,
             dur: bump ? (kind === 'ROUGH ROAD!' ? 1.0 : .72) : .8 + Math.random() * 1.05,
             force: sign * l[2] * (.8 + Math.random() * .28) * 1.2
         };
+        sim.event = game.drivingEvents.select(sim, candidate);
+        kind = sim.event.kind;
         let gap = .55 + Math.random() * Math.max(.35, 1.3 - difficulty * .18);
         if (!chained && difficulty >= 1 && Math.random() < .14 + difficulty * .11) {
             sim.chain = bump ? (Math.random() < .5 ? 'BRAKE!' : 'FULL THROTTLE!') : (Math.random() < .6 ? 'POTHOLE!' : kind === 'BRAKE!' ? 'FULL THROTTLE!' : 'BRAKE!');
@@ -117,42 +86,43 @@
         sim.next = sim.event.start + sim.event.dur + gap;
         game.audio.warning();
     }
+    // Shared, read-only-with-respect-to-the-world vehicle projection. Forecasts
+    // pass a private clone; the force and speed equations are unchanged.
+    function updateVehicle(p, dt) {
+        let target = 0;
+        p.ay = 0;
+        if (p.event && p.t >= p.event.start && p.t < p.event.start + p.event.dur) {
+            const u = (p.t - p.event.start) / p.event.dur;
+            const envelope = Math.min(1, u * 11, (1 - u) * 11);
+            if (p.event.kind === 'POTHOLE!' || p.event.kind === 'ROUGH ROAD!') {
+                p.ay = Math.sin(u * Math.PI * 4) * game.routes.levels[p.level][3] * 3.15 * envelope;
+                target = p.event.force * .25 * envelope;
+            } else target = p.event.force * envelope;
+        }
+        // An independent road pulse can overlap throttle/braking and a turn.
+        // Replace the vertical road signal instead of doubling camera/road shake.
+        if (p.bumpEvent && p.t >= p.bumpEvent.start && p.t < p.bumpEvent.start + p.bumpEvent.dur) {
+            const u = (p.t - p.bumpEvent.start) / p.bumpEvent.dur;
+            p.ay = Math.sin(u * Math.PI * 4) * game.routes.levels[p.level][3] * 3.15 * Math.min(1, u * 11, (1 - u) * 11);
+        }
+        // Existing longitudinal driving model, now correctly assigned to Z.
+        p.az += (target - p.az) * Math.min(1, dt * 10);
+        p.speed = clamp(p.speed + p.az * dt, 3, 23);
+        p.dist += p.speed * dt;
+        p.visualSpeed += (p.speed - p.visualSpeed) * (1 - Math.exp(-dt * 2.3));
+        p.scroll += p.visualSpeed * dt * [4.2, 1.5, 0][p.motion];
+        p.curvature = game.turns.curvature(p);
+        p.ax = p.speed * p.speed * p.curvature;
+        p.yawRate = p.speed * p.curvature;
+        p.turnRadius = p.curvature ? 1 / Math.abs(p.curvature) : 0;
+    }
     function step(dt) {
         if (sim.state !== 'play') return;
         sim.t += dt;
         if (sim.t >= sim.next) game.physics.newEvent();
         if (sim.t >= sim.nextTurn) game.physics.newTurn();
-        let target = 0;
-        sim.ay = 0;
-        if (sim.event && sim.t >= sim.event.start && sim.t < sim.event.start + sim.event.dur) {
-            const u = (sim.t - sim.event.start) / sim.event.dur;
-            const envelope = Math.min(1, u * 11, (1 - u) * 11);
-            if (sim.event.kind === 'POTHOLE!' || sim.event.kind === 'ROUGH ROAD!') {
-                sim.ay = Math.sin(u * Math.PI * 4) * game.routes.levels[sim.level][3] * 3.15 * envelope;
-                target = sim.event.force * .25 * envelope;
-            } else target = sim.event.force * envelope;
-        }
-        // An independent road pulse can overlap throttle/braking and a turn.
-        // Replace the vertical road signal instead of doubling camera/road shake.
-        if (sim.bumpEvent && sim.t >= sim.bumpEvent.start && sim.t < sim.bumpEvent.start + sim.bumpEvent.dur) {
-            const u = (sim.t - sim.bumpEvent.start) / sim.bumpEvent.dur;
-            sim.ay = Math.sin(u * Math.PI * 4) * game.routes.levels[sim.level][3] * 3.15 * Math.min(1, u * 11, (1 - u) * 11);
-        }
-        // Existing longitudinal driving model, now correctly assigned to Z.
-        sim.az += (target - sim.az) * Math.min(1, dt * 10);
-        sim.speed = clamp(sim.speed + sim.az * dt, 3, 23);
-        sim.dist += sim.speed * dt;
-        sim.visualSpeed += (sim.speed - sim.visualSpeed) * (1 - Math.exp(-dt * 2.3));
-        sim.scroll += sim.visualSpeed * dt * [4.2, 1.5, 0][sim.motion];
-        sim.curvature = 0;
-        if (sim.turn && sim.t >= sim.turn.start && sim.t < sim.turn.start + sim.turn.dur) {
-            const u = (sim.t - sim.turn.start) / sim.turn.dur;
-            // Squared-sine entry/exit has zero value and derivative at either boundary.
-            sim.curvature = sim.turn.direction * sim.turn.intensity / sim.turn.radius * Math.sin(Math.PI * u) ** 2;
-        }
-        sim.ax = sim.speed * sim.speed * sim.curvature;
-        sim.yawRate = sim.speed * sim.curvature;
-        sim.turnRadius = sim.curvature ? 1 / Math.abs(sim.curvature) : 0;
+        game.physics.updateVehicle(sim, dt);
+        if (sim.turnPrograms) { game.turns.observe(sim); sim.turn = game.turns.visible(sim); }
         game.physics.updateCoffee(dt);
         for (const d of sim.drops) {
             d.x += d.vx * dt; d.y += d.vy * dt; d.vy += 500 * dt; d.life -= dt;
@@ -160,5 +130,5 @@
         sim.drops = sim.drops.filter(d => d.life > 0);
         if (sim.amount <= .001 || sim.t >= game.routes.levels[sim.level][1]) game.endings.finish();
     }
-    game.physics = { newEvent, newTurn, updateCoffee, rimCapacity, step };
+    game.physics = { newEvent, newTurn, updateVehicle, updateCoffee, rimCapacity, step };
 })(window.CoffeeGame);

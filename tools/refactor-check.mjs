@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
+import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -18,8 +19,8 @@ export const currentBridge = `globalThis.testGame = {sim:CoffeeGame.state,...Cof
 
 export function makeGame(original, options = {}) {
   // A pinned Git revision can serve as the pre-change campaign/physics oracle.
-  const read = file => options.ref ? execFileSync('git', ['show', `${options.ref}:${file}`], { cwd: root, encoding: 'utf8' }) : fs.readFileSync(root + file, 'utf8');
-  const html = original ? originalHTML : options.ref ? read('index.html') : currentHTML;
+  const read = file => options.ref ? execFileSync('git', ['show', `${options.ref}:${file}`], { cwd: root, encoding: 'utf8' }) : fs.readFileSync(options.directory ? path.join(options.directory, file) : root + file, 'utf8');
+  const html = original ? originalHTML : options.ref || options.directory ? read('index.html') : currentHTML;
   const nodes = new Map(), listeners = {}, storage = new Map(Object.entries(options.storage || {}));
   let randomSeed = options.seed || 123, randomCalls = 0, raf, audioClock = 0;
   const canvasCalls = [], audioCalls = [];
@@ -46,7 +47,7 @@ export function makeGame(original, options = {}) {
     };
   }
   for (const m of html.matchAll(/<([\w-]+)\b([^>]*\bid="([^"]+)"[^>]*)>/g)) nodes.set(m[3], node(m[1], m[3], /\bhidden\b/.test(m[2])));
-  const parameter = () => ({ value: 0, setTargetAtTime(v, ...a) { this.value = v; audioCalls.push(['target', v, ...a]); }, setValueAtTime(v, ...a) { this.value = v; audioCalls.push(['value', v, ...a]); }, exponentialRampToValueAtTime(v, ...a) { this.value = v; audioCalls.push(['ramp', v, ...a]); } });
+  const parameter = () => ({ value: 0, cancelScheduledValues(...a) { audioCalls.push(['cancel', ...a]); }, setTargetAtTime(v, ...a) { this.value = v; audioCalls.push(['target', v, ...a]); }, setValueAtTime(v, ...a) { this.value = v; audioCalls.push(['value', v, ...a]); }, exponentialRampToValueAtTime(v, ...a) { this.value = v; audioCalls.push(['ramp', v, ...a]); } });
   const audioNode = type => {
     const n = { type, gain: parameter(), frequency: parameter(), Q: parameter(), pan: parameter(), threshold: parameter(), ratio: parameter(), connect() {}, disconnect() {}, start: (...a) => audioCalls.push(['start', type, ...a]), stop: (...a) => audioCalls.push(['stop', type, ...a]) };
     return n;
@@ -76,6 +77,21 @@ export function makeGame(original, options = {}) {
     vm.runInContext(currentBridge, context);
   }
   const game = context.testGame;
+  // This harness records drawing commands, not pixel rasterization. Actual
+  // WebGL/software pixels and context loss are tested in Chrome separately.
+  if (context.CoffeeGame?.cup3d && !options.realCup3d) for(const model of [context.CoffeeGame.cup3d,context.CoffeeGame.cup3dClean].filter(Boolean)) {
+    model.create = () => {
+      const surface = node('canvas');
+      return { canvas: surface, status: { backend: 'recording' },
+        draw(frame) { canvasCalls.push(['cup3d', { ...frame }]); return surface; } };
+    };
+  }
+  // Historical policies can explicitly exercise Original controls. Runtime
+  // defaults remain untouched; retention checks do not set this override.
+  const controlMode = options.controlMode || process.env.COFFEE_TEST_CONTROLS;
+  if (controlMode==='original' && context.CoffeeGame?.cupControls && !context.CoffeeGame.cupControls.setMode)
+    throw Error('Original controls are retired. Run this historical oracle against its checkpoint; use stable-guidance-check for the current game.');
+  if (controlMode && context.CoffeeGame?.cupControls?.setMode) context.CoffeeGame.cupControls.setMode(controlMode);
   return Object.assign(game, {
     nodes, context, storage, canvasCalls, audioCalls, randomCalls: () => randomCalls,
     frame(now) { audioClock = now / 1000; raf(now); },

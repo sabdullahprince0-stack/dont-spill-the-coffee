@@ -1,0 +1,11 @@
+/* Full viewport, original aspect ratio, complete signage. No cover cropping. */
+#arrivalScene { position:fixed; inset:0; z-index:12; outline:none; overflow:hidden }
+#arrivalScene[hidden] { display:none }
+#arrivalVeil, #arrivalView { position:absolute; inset:0; background:#171310; pointer-events:none }
+#arrivalFrame { position:absolute; top:50%; left:50%; width:min(100vw,calc(100dvh * 1827 / 1024)); aspect-ratio:1827/1024; margin:0; transform-origin:center }
+#arrivalPainting { display:block; width:100%; height:100%; object-fit:contain }
+#arrivalTitle { position:absolute; top:12%; left:0; width:100%; margin:0; text-align:center; color:#f0dcb8; pointer-events:none }
+#arrivalTitleBitmap { width:100%; height:auto; display:block }
+#arrivalScene[data-phase=results] { pointer-events:none }
+#game[data-arrival] :is(#gameHud,.stats,#guidanceDeck,#minimap,#minimapMobile,#touchDeck,#passengerDialogue,#physicsMonitor,#cupViewStatus) { visibility:hidden!important }
+#game[data-arrival=results] #c { visibility:hidden }

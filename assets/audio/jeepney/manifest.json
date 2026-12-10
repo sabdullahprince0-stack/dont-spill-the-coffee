@@ -1,0 +1,49 @@
+{
+  "source": "https://freesound.org/people/kevp888/sounds/832290/",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "verifiedOn": "2026-11-30",
+  "verification": "Creator page confirms author, CC BY 4.0, rear-passenger stereo and recording description. Prepared byte counts and Ogg headers checked. In-browser decoding/channel checks are recorded in docs/immersive-jeepney-audio.md; subjective listening remains manual.",
+  "excluded": [
+    "engine-idle: source-specific license unverified",
+    "traffic-horn and acceleration: unverified mixed event excerpts",
+    "moving-ambience-alt: optional, not integrated"
+  ],
+  "assets": [
+    {
+      "id": "stopped-ambience",
+      "file": "assets/audio/jeepney/stopped-ambience.js",
+      "source": "Freesound 832290",
+      "sourceStartSec": 60,
+      "sourceEndSec": 80,
+      "loop": true,
+      "crossfadeSec": 1.2,
+      "durationSec": 18.8,
+      "channels": 2,
+      "sampleRate": 44100,
+      "bytes": 319736,
+      "rmsDbFS": -34.099998474121094,
+      "peakDbFS": -19.100000381469727,
+      "notes": "Quiet stopped rear-passenger ambience.",
+      "sha256": "e469c08a412a98627c3da8cd542cd2d222163b670c98a1a50c43d2f1765bc292",
+      "encoding": "Original Ogg bytes wrapped as base64 in an ordered classic script for offline file:// decoding"
+    },
+    {
+      "id": "moving-ambience",
+      "file": "assets/audio/jeepney/moving-ambience.js",
+      "source": "Freesound 832290",
+      "sourceStartSec": 200,
+      "sourceEndSec": 212,
+      "loop": true,
+      "crossfadeSec": 1,
+      "durationSec": 11,
+      "channels": 2,
+      "sampleRate": 44100,
+      "bytes": 186394,
+      "rmsDbFS": -25,
+      "peakDbFS": -12,
+      "notes": "Rear-passenger moving sound, mixed engine and road.",
+      "sha256": "1c642a9f0a5cc51fe2f9acde817752545d7859b9f4f6e7f2e593fd6a532eeed6",
+      "encoding": "Original Ogg bytes wrapped as base64 in an ordered classic script for offline file:// decoding"
+    }
+  ]
+}

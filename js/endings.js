@@ -39,8 +39,10 @@
             el.append(item);
         });
         el.hidden = false;
+        game.story.ending(g, title, dialogue);
     }
     function finish() {
+        if (game.arrival?.active) return;
         const lastRoute = game.routes.levels.length - 1;
         sim.state = 'end';
         let g = game.endings.grade(sim.amount), pass = sim.amount >= .4;
@@ -59,7 +61,7 @@
             desc += 'Delivery accepted! Next route unlocked.';
         let buttons = [['Retry', () => game.main.start(sim.level)]];
         if (pass && sim.level < lastRoute)
-            buttons.push(['Next route →', () => game.main.start(sim.level + 1)]);
+            buttons.push(['Next route →', () => game.story.enterRoute(sim.level + 1)]);
         let total = game.endings.campaignScore();
         if (total !== null) {
             desc += ` Overall: ${game.endings.percent(total)} (${game.endings.grade(total)}).`;
@@ -68,7 +70,9 @@
         else if (pass && sim.level === lastRoute)
             desc += ' Complete all four routes successfully to unlock the ending.';
         buttons.push(['Main menu', game.ui.showCafe]);
-        game.ui.panel(pass ? (sim.level === lastRoute ? 'YOU MADE IT!' : 'DELIVERY COMPLETE') : 'DELIVERY FAILED', desc, buttons);
+        const showResult = () => game.ui.panel(pass ? (sim.level === lastRoute ? 'YOU MADE IT!' : 'DELIVERY COMPLETE') : 'DELIVERY FAILED', desc, buttons);
+        if (sim.level === 3 && game.arrival.begin(showResult)) return;
+        showResult();
     }
     game.endings = {
         grade,
