@@ -59,6 +59,7 @@
     function update(dt) {
         if (!active || !focused || document.hidden) return;
         elapsed += Math.max(0, dt); present();
+        if (elapsed >= revealAt) game.music.scene(5);
         if (elapsed < resultsAt) return;
         active = false; phase = 'results'; root.dataset.phase = phase;
         sim.state = 'end'; restoreInputs(); game.ui.clearInputs();

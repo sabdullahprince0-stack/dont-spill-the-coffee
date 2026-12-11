@@ -3,3 +3,6 @@
 
 # Generated offline presentation archives.
 /dist/
+
+# Soundtrack originals: redistribution rights pending.
+/assets/audio/jeepney/*.mp3

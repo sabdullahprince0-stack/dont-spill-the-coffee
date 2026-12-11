@@ -34,6 +34,7 @@
         game.counterbalance.reset();
         game.story.routeStarted();
         sim.state = 'play';
+        game.music.scene(i + 1, true);
         game.ui.clearInputs();
         $('panel').hidden = true;
         game.ui.routes();
@@ -56,6 +57,7 @@
             acc -= 1 / 120;
         }
         game.audio.update(dt);
+        game.music.update(dt);
         game.arrival.update(dt);
         game.render.draw();
         game.story.update(dt);

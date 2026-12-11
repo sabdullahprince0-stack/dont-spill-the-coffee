@@ -328,6 +328,7 @@
             }
         }
         function warning() {
+            game.music?.duck();
             pulse({
                 freq: 1250,
                 end: 760,

@@ -98,6 +98,7 @@
         }
     }
     function updateSound() {
+        game.music.update(0);
         if (sim.muted) game.uiPolish.silence();
         $('mute').textContent = 'Sound: ' + (sim.muted ? 'off' : 'on');
         $('mute').setAttribute('aria-pressed', String(!sim.muted));
@@ -139,6 +140,7 @@
             $('menuTitle').textContent = title;
             $('menuDesc').textContent = desc;
             $('menuSensitivity').hidden = title !== 'Settings';
+            $('menuBgmSetting').hidden = title !== 'Settings';
             $('menuActions').replaceChildren();
             $('menuActions').className = '';
             for (const [label, fn] of buttons) {
@@ -165,6 +167,7 @@
         const returning = sim.state !== 'menu';
         game.story.cancel();
         sim.state = 'menu';
+        game.music.scene(0);
         game.presentation.leave();
         clearInputs();
         $('game').hidden = true;
@@ -252,6 +255,11 @@
             ]]);
     }
     function bindControls() {
+        for (const prefix of ['menu', 'pause']) {
+            const slider = $(prefix + 'BgmVolume');
+            slider.oninput = () => game.music.setVolume(slider.valueAsNumber);
+        }
+        game.music.syncControls();
         for (const prefix of ['menu', 'pause']) {
             const slider = $(prefix + 'CupSensitivity');
             slider.oninput = () => game.cupControls.setSensitivity(slider.valueAsNumber);
@@ -344,7 +352,7 @@
                 ], ['Continue journey', () => game.story.enterRoute(game.routes.levels.length - 1)], ['Back', game.ui.closeCafeDialog]]);
         };
         $('menuSettings').onclick = game.ui.cafeSettings;
-        $('menuCredits').onclick = () => game.ui.cafePanel('Credits', "Don't Spill the Coffee!\nSole game developer: Prince Mikael O. Sabdullah\nGame design, programming, visual direction, environment art and physics implementation.\nMain-menu design: supplied Canva export.\nCustom Route 04 paintings: project-provided artwork.\nArtwork and programming include AI assistance.\nTypography: existing rasterized Hogfish DEMO lettering (license pending).\n\nJeepney ambience: 250802_084244_PH_Jeepney_sounds by kevp888 (Kevin Luce), Freesound.\nhttps://freesound.org/people/kevp888/sounds/832290/\nCC BY 4.0: https://creativecommons.org/licenses/by/4.0/\nChanges: excerpts, resampling, filtering, gain adjustment, circular crossfades and Ogg encoding. No endorsement implied.\n\nMade for the love of coffee, physics and the Filipino commute.", [['Back', game.ui.closeCafeDialog]]);
+        $('menuCredits').onclick = () => game.ui.cafePanel('Credits', "Don't Spill the Coffee!\nSole game developer: Prince Mikael O. Sabdullah\nGame design, programming, visual direction, environment art and physics implementation.\nMain-menu design: supplied Canva export.\nCustom Route 04 paintings: project-provided artwork.\nArtwork and programming include AI assistance.\nTypography: existing rasterized Hogfish DEMO lettering (license pending).\n\nJeepney ambience: 250802_084244_PH_Jeepney_sounds by kevp888 (Kevin Luce), Freesound.\nhttps://freesound.org/people/kevp888/sounds/832290/\nCC BY 4.0: https://creativecommons.org/licenses/by/4.0/\nChanges: excerpts, resampling, filtering, gain adjustment, circular crossfades and Ogg encoding. No endorsement implied.\n\nSoundtrack (local preview; rights pending):\nMenu: massobeats - gingersweet (Free To Use)\nRoute 01: tatamusic - Classical Violin Strings Music\nRoute 02: pineapplemusic - New Vision Classical\nRoute 03: nickpanek - Flamenco Meets Classical\nRoute 04: alex-morgan - Flamenco Fire\nCampus / endings: Dagored - Still We Rise (Free To Use)\nLicensing review: docs/soundtrack.md\n\nMade for the love of coffee, physics and the Filipino commute.", [['Back', game.ui.closeCafeDialog]]);
         $('menuBack').onclick = () => {
             game.presentation.confirmMainMenu();
         };
