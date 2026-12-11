@@ -50,6 +50,7 @@
             <div class="sensitivity-footer"><span>50%–250%</span><button id="menuSensitivityReset" type="button">Reset to default</button></div>
             <p id="menuSensitivityHelp">100% is the original tilt speed. Default: 150%.</p>
           </div>
+<div class="sensitivity-setting" id="menuBgmSetting" hidden><div class="sensitivity-heading"><label for="menuBgmVolume">Music volume</label><output id="menuBgmValue" for="menuBgmVolume">35%</output></div><input id="menuBgmVolume" type="range" min="0" max="100" step="1" value="35" aria-label="Background music volume"></div>
           <p id="menuDesc"></p>
           <div id="menuActions"></div>
         </div>
@@ -129,6 +130,7 @@
             <button id="pauseConfirmNo">Keep playing</button>
           </div>
           <section id="pauseSettings" aria-label="Gameplay settings" hidden>
+<div class="sensitivity-setting" id="pauseBgmSetting"><div class="sensitivity-heading"><label for="pauseBgmVolume">Music volume</label><output id="pauseBgmValue" for="pauseBgmVolume">35%</output></div><input id="pauseBgmVolume" type="range" min="0" max="100" step="1" value="35" aria-label="Background music volume"></div>
             <div id="pauseSensitivity" class="sensitivity-setting" role="group" aria-label="Cup sensitivity">
               <div class="sensitivity-heading">
                 <label for="pauseCupSensitivity"><span class="sensitivity-title">Cup Sensitivity</span></label>
@@ -285,6 +287,7 @@
     <script src="assets/audio/jeepney/moving-ambience.js"></script>
     <script src="js/ambience.js"></script>
     <script src="js/audio.js"></script>
+    <script src="js/music.js"></script>
     <script src="js/perspective.js"></script>
     <script src="js/cup-controls.js"></script>
     <script src="js/driving-events.js"></script>

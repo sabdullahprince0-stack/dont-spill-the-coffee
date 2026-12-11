@@ -4,6 +4,8 @@
 
 A first-person physics-based arcade simulation with narrative elements, developed as a collaborative college Physics project. You promised to bring your crush coffee at campus. Survive a reckless Filipino jeepney commute by balancing an open takeaway cup against acceleration, braking, turns and potholes. The quality of your delivery determines the ending.
 
+**Background music candidate (`feat/background-music`).** Scene music uses optional local MP3 files and works with the same offline launch. Both Settings panels have a saved Music volume slider (0% mutes). Recordings are excluded from Git pending redistribution approval; see [soundtrack setup, credits and licensing review](docs/soundtrack.md). Manual listening approval is required before merge. Run `node tools/background-music-review.mjs` for the focused offline Chromium check.
+
 ## Play locally
 
 **v1.0.0 presentation release ? development frozen and visually approved.**

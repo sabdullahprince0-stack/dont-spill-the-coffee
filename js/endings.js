@@ -27,6 +27,7 @@
             return;
         sim.state = 'end';
         sim.keys = {};
+        game.music.scene(5);
         let g = game.endings.grade(score), [title, dialogue] = endings[g];
         game.ui.panel(title, `Overall delivery: ${game.endings.percent(score)} · Grade ${g}\n\n${dialogue}\n\nBased on your best successful delivery on each route.`, [['Improve a route', () => game.main.start(0)], ['Main menu', game.ui.showCafe]]);
         let el = $('endingScores');
